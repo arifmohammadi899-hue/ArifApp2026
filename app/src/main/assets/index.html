@@ -2788,7 +2788,7 @@ minmax(0,
       <select id="marketCurrency" onchange="updateMarketPricePreview()" style="width:100%;min-width:0;box-sizing:border-box">
         <option value="AFN">افغانی</option>
         <option value="IRR">تومان</option>
-      </select>
+      <option value="USD">دلار</option></select>
       <label>قیمت فروش</label>
       <input id="marketPrice" type="number" min="0" placeholder="قیمت فروش" oninput="updateMarketPricePreview()" style="width:100%;min-width:0;box-sizing:border-box">
       <div id="marketPricePreview" style="margin-top:8px;color:#ffd02a;font-weight:900">۰ افغانی</div>
@@ -5732,7 +5732,7 @@ c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     <article style="background:#191c21;border:1px solid #343941;border-radius:13px;padding:13px;margin:10px 0">
      <div style="color:#ffd02a;font-size:12px">${escSaved(a.category)}</div>
      <b style="display:block;margin:7px 0">${escSaved(a.title)}</b>
-     <div style="color:#ffd02a;font-weight:bold">${Number(a.price||0).toLocaleString('fa-IR')} ${a.currency==='IRR'?'تومان':'افغانی'}</div>
+     <div style="color:#ffd02a;font-weight:bold">${Number(a.price||0).toLocaleString('fa-IR')} ${a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی'}</div>
      <div style="color:#b8c2ce;margin:7px 0">${escSaved(a.city||'')}</div>
      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button type="button" onclick="window.arifOpenSavedMarketAd('${escSaved(a.id)}')" style="flex:1">مشاهده آگهی</button>
@@ -5942,12 +5942,13 @@ function applyArifTheme(theme){
  st.textContent = "";
 }
 function initArifSettings(){
- const x=getArifSettings();
- if(!x.theme){
-   x.theme="dark";
-   localStorage.setItem(ARIF_SETTINGS_KEY,JSON.stringify(x));
- }
- const t=document.getElementById("arifTheme");
+const x=getArifSettings();
+if(!x.theme || !localStorage.getItem('arifLightDefaultV1')){
+x.theme="light";
+localStorage.setItem(ARIF_SETTINGS_KEY,JSON.stringify(x));
+localStorage.setItem('arifLightDefaultV1','1');
+}
+const t=document.getElementById("arifTheme");
  const n=document.getElementById("arifNotifications");
  const l=document.getElementById("arifSettingsLanguage");
  if(t)t.value=x.theme;
@@ -5969,16 +5970,9 @@ function show(id, fromBack=false){
     localStorage.getItem('arifLoginVersion') === '4' &&
     !!localStorage.getItem('arifSessionToken');
   // HAMRAH_NAV_DIAGNOSTIC_V1
-  if (overlayVisible || !authReady) {
-    alert(
-      'HAMRAH NAV BLOCKED\\n' +
-      'Overlay visible: ' + overlayVisible + '\\n' +
-      'Login version: ' + localStorage.getItem('arifLoginVersion') + '\\n' +
-      'Session token exists: ' + !!localStorage.getItem('arifSessionToken')
-    );
-    return false;
-  }
-  // HAMRAH_SHOW_TARGET_GUARD_V1
+  if (overlayVisible) return false;
+if (!authReady && window.arifNeedsLogin && window.arifNeedsLogin.test(id)) { window.arifAsk(); return false; }
+// HAMRAH_SHOW_TARGET_GUARD_V1
   const targetPage = document.getElementById(id);
   if (!targetPage || !targetPage.classList) return false;
 
@@ -7349,14 +7343,14 @@ selected){ return list.map(c => '<option value="' + c.name.replace(/&/g,'&amp;')
         const b = document.getElementById('pSmsDetails');
         const row = document.getElementById('pSmsActionRow');
         if (!a || !b || !row) {
-          alert('BUTTON TEST: elements not found');
+          void('BUTTON TEST: elements not found');
           return;
         }
         const ar = a.getBoundingClientRect();
         const br = b.getBoundingClientRect();
         const rr = row.getBoundingClientRect();
         const cs = getComputedStyle(row);
-        alert(
+        void(
           'BUTTON WIDTH TEST\n' +
           'Support: ' + ar.width.toFixed(2) + ' px\n' +
           'Details: ' + br.width.toFixed(2) + ' px\n' +
@@ -8596,10 +8590,8 @@ reject) =>{
       localStorage.getItem('arifLoginVersion') === LOGIN_VERSION &&
       !!localStorage.getItem('arifSessionToken') &&
       !!profile.name;
-    if (!authenticated){
-      if (profile.name) showLogin();
-      else showForm(false);
-    }
+    window.arifShowLogin=function(){showLogin()};window.arifShowAuth=function(){var p=JSON.parse(localStorage.getItem(KEY)||'{}');if(p.name)showLogin();else showForm(false);
+var o=document.getElementById('profileOverlay');if(o&&!o.querySelector('.gx')){var x=document.createElement('button');x.type='button';x.className='gx';x.textContent='✕';x.setAttribute('style','position:fixed;top:36px;left:14px;z-index:100001;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#111;font-size:20px');x.onclick=function(){o.remove()};o.appendChild(x)}};
   }
   function startArifWelcome() {
     const splash = document.getElementById('arifWelcomeSplash');
@@ -8964,7 +8956,7 @@ window.renderHomeMarketCategory = async function(){
   const photos=window.arifNormalizeMarketPhotos(a.photos,a);
   const photo=photos[0]||'';
   const price=Number(a.price||0).toLocaleString('fa-IR');
-  const currency=a.currency==='IRR'?'تومان':'افغانی';
+  const currency=a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی';
   const title=esc(a.title||'آگهی بازار');
   return `<article class="catCard" data-ad-id="${esc(a.id)}" onclick="window.openHomeMarketCategoryAd(this.dataset.adId)">
    ${photo?`<img data-home-photo-src="${esc(photo)}" data-home-photo-cache-key="${esc(window.arifMarketPhotoCacheKey(a.id,photo,0))}" alt="${title}" loading="lazy">`:'<div class="catNoPhoto">🛍️</div>'}
@@ -9044,7 +9036,7 @@ window.openHomeMarketCategoryAd = function(id){
  box.innerHTML=`<div class="catDetail">
   <button class="catBack" onclick="window.closeHomeMarketCategoryAd()">← برگشت به آگهی‌ها</button>
   <h3>${title}</h3>
-  <div class="catPrice">${Number(a.price||0).toLocaleString('fa-IR')} ${a.currency==='IRR'?'تومان':'افغانی'}</div>
+  <div class="catPrice">${Number(a.price||0).toLocaleString('fa-IR')} ${a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی'}</div>
   ${photos.map((p,i)=>`<img data-home-photo-src="${esc(p)}" data-home-photo-cache-key="${esc(window.arifMarketPhotoCacheKey(a.id,p,i))}" data-photo="${esc(p)}" alt="${title} ${i+1}" loading="lazy" onclick="if(typeof openArifImageViewer==='function')openArifImageViewer(this.dataset.photo,this)">`).join('')}
   ${video?`<button class="catAction" data-video="${esc(video)}" onclick="openArifVideoViewer(this.dataset.video)">▶ مشاهده ویدیو</button>`:''}
   <p style="white-space:pre-wrap">${esc(a.description||'توضیحی ثبت نشده است.')}</p>
@@ -9286,7 +9278,7 @@ window.openHomeMarketAd=async function(id){
   window.arifMarketPhotoCacheKey(ad.id,src,index)
  );
  const video=window.arifNormalizeMarketVideo(ad);
- const currency=ad.currency==='IRR'?'تومان':'افغانی';
+ const currency=ad.currency==='IRR'?'تومان':ad.currency==='USD'?'دلار':'افغانی';
  const price=Number(ad.price||0).toLocaleString('fa-IR');
  const title=esc(ad.title||'آگهی بازار');
  const description=esc(ad.description||'توضیحی برای این آگهی ثبت نشده است.');
@@ -9709,7 +9701,7 @@ window.renderHomeMarket=function(){
  ${latest.map(a=>{
   const photos=window.arifNormalizeMarketPhotos(a.photos,a);
   const photo=photos[0]||'';
-  const currency=a.currency==='IRR'?'تومان':'افغانی';
+  const currency=a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی';
   const price=Number(a.price||0).toLocaleString('fa-IR');
   const description=esc(a.description||'توضیحی برای این آگهی ثبت نشده است.');
   const category=esc(a.category||'آگهی بازار');
@@ -9945,7 +9937,7 @@ window.renderMarket=async function(){
      </button>`:''}
     </div>`:''}
    </section>`:''}<p data-no-translate="1" style="white-space:pre-wrap">${esc(a.description||'')}</p>
-   <b data-no-translate="1" style="color:#ffd02a;font-size:18px">${Number(a.price||0).toLocaleString('fa-IR')}${a.currency==='IRR'?'تومان':'افغانی'}</b>
+   <b data-no-translate="1" style="color:#ffd02a;font-size:18px">${Number(a.price||0).toLocaleString('fa-IR')}${a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی'}</b>
    <div class="sub" data-no-translate="1">شماره فروشنده: ${esc(a.phone||'شماره ثبت نشده')}</div>
    ${(a.city||a.address)?`<div data-no-translate="1" style="margin-top:9px;padding:10px;border-radius:10px;background:#102238;color:#e5edf6">
     ${a.city?`<div>📍 ${esc(a.city)}</div>`:''}
@@ -9999,7 +9991,7 @@ window.openHomeMarketCategoryAd = function(id){
  box.innerHTML=`<div class="catDetail">
   <button class="catBack" onclick="window.closeHomeMarketCategoryAd()">← برگشت به آگهی‌ها</button>
   <h3>${title}</h3>
-  <div class="catPrice">${Number(a.price||0).toLocaleString('fa-IR')} ${a.currency==='IRR'?'تومان':'افغانی'}</div>
+  <div class="catPrice">${Number(a.price||0).toLocaleString('fa-IR')} ${a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی'}</div>
   ${photos.map((p,i)=>`<img data-home-photo-src="${esc(p)}" data-home-photo-cache-key="${esc(window.arifMarketPhotoCacheKey(a.id,p,i))}" data-photo="${esc(p)}" alt="${title} ${i+1}" loading="lazy" onclick="if(typeof openArifImageViewer==='function')openArifImageViewer(this.dataset.photo,this)">`).join('')}
   ${video?`<button class="catAction" data-video="${esc(video)}" onclick="openArifVideoViewer(this.dataset.video)">▶ مشاهده ویدیو</button>`:''}
   <p style="white-space:pre-wrap">${esc(a.description||'توضیحی ثبت نشده است.')}</p>
@@ -10231,7 +10223,7 @@ window.openHomeMarketAd=async function(id){
   window.arifMarketPhotoCacheKey(ad.id,src,index)
  );
  const video=window.arifNormalizeMarketVideo(ad);
- const currency=ad.currency==='IRR'?'تومان':'افغانی';
+ const currency=ad.currency==='IRR'?'تومان':ad.currency==='USD'?'دلار':'افغانی';
  const price=Number(ad.price||0).toLocaleString('fa-IR');
  const title=esc(ad.title||'آگهی بازار');
  const description=esc(ad.description||'توضیحی برای این آگهی ثبت نشده است.');
@@ -10393,7 +10385,7 @@ const mapEmbedUrl=hasLocation &&
 
   </div>
 
-  <div class="hamrah-home-detail-contact-spacer" aria-hidden="true"></div>
+  
 
   <style id="arif-detail-contact-bar-fix">
 .hamrah-home-detail-contact-bar {
@@ -10424,7 +10416,8 @@ const mapEmbedUrl=hasLocation &&
 }
 </style>
 <div role="button" data-id="${esc(ad.id)}" onclick="window.arifOpenAdReport(this)" style="padding:6px;margin:-12px 0 70px;text-align:center">⚠️ گزارش آگهی</div>
-  <div class="hamrah-home-detail-contact-bar">
+  <div class="hamrah-home-detail-contact-spacer" aria-hidden="true"></div>
+<div class="hamrah-home-detail-contact-bar">
    <button type="button" data-chat-ad="${esc(ad.id)}"
     data-chat-title="${title}"
     onclick="openArifChat(this.dataset.chatAd,this.dataset.chatTitle)">
@@ -10763,7 +10756,7 @@ window.renderMarket=async function(){
      </button>`:''}
     </div>`:''}
    </section>`:''}<p data-no-translate="1" style="white-space:pre-wrap">${esc(a.description||'')}</p>
-   <b data-no-translate="1" style="color:#ffd02a;font-size:18px">${Number(a.price||0).toLocaleString('fa-IR')}${a.currency==='IRR'?'تومان':'افغانی'}</b>
+   <b data-no-translate="1" style="color:#ffd02a;font-size:18px">${Number(a.price||0).toLocaleString('fa-IR')}${a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی'}</b>
    <div class="sub" data-no-translate="1">شماره فروشنده: ${esc(a.phone||'شماره ثبت نشده')}</div>
    ${(a.city||a.address)?`<div data-no-translate="1" style="margin-top:9px;padding:10px;border-radius:10px;background:#102238;color:#e5edf6">
     ${a.city?`<div>📍 ${esc(a.city)}</div>`:''}
@@ -10787,7 +10780,7 @@ window.renderMarket=async function(){
 window.updateMarketPricePreview=function(){
  const price=Math.max(0,Math.floor(Number($('marketPrice')?.value||0)));
  const currency=$('marketCurrency')?.value||'AFN';
- const unit=currency==='IRR'?'تومان':'افغانی';
+ const unit=currency==='IRR'?'تومان':currency==='USD'?'دلار':'افغانی';
  const preview=$('marketPricePreview');
 
  const words=['صفر','یک','دو','سه','چهار','پنج','شش','هفت','هشت','نه'];
@@ -11087,7 +11080,7 @@ window.openCustomerAds=async function(){
       const photos=window.arifNormalizeMarketPhotos(a.photos,a);
       const video=window.arifNormalizeMarketVideo(a);
       const price=Number(a.price||0).toLocaleString('fa-IR');
-      const currency=a.currency==='IRR'?'تومان':'افغانی';
+      const currency=a.currency==='IRR'?'تومان':a.currency==='USD'?'دلار':'افغانی';
 
       return `<article class="card" data-market-ad="${esc(a.id)}" style="display:block;margin:10px 0;background:linear-gradient(145deg,#292f39,#20242c);border-color:#414955;color:#f4f5f7">
         <div style="color:#00A884;font-size:12px">آگهی ثبت‌شده توسط شما</div>
@@ -12702,7 +12695,13 @@ window.arifInboxConversations = [];
     }
   };
 
-  window.connectArifContacts = function () {
+  window.arifStartChat = async function(user, title){
+  const cr = await fetch(API + '/private-conversations', {method:'POST', headers:authHeaders(), body:JSON.stringify({user_id:user.id})});
+  const result = await cr.json();
+  if (!cr.ok || !result.success || !result.conversation) throw new Error(result.message || 'ساخت گفتگو ناموفق بود');
+  window.openArifExistingChat(result.conversation.id, title, result.other_user_id);
+};
+window.connectArifContacts = function () {
     const info = $('arifInboxStatus');
 
     if (!localStorage.getItem('arifSessionToken')) {
@@ -13627,10 +13626,12 @@ const contactPhone = String(attachmentMeta.phone || '').slice(0, 40)
                   };
                   const seconds = Math.max(0, Number(call.duration_seconds) || 0);
                   const duration = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-                  return `<div style="min-width:190px;direction:rtl">
-                    <div style="font-size:14px;font-weight:700;color:#FFD45A">📞 تماس ${mode}</div>
-                    <div style="font-size:13px;margin-top:7px">${escapeHtml(statuses[call.status] || 'سابقه تماس')}</div>
-                    ${call.status === 'completed' ? `<div style="font-size:12px;color:#AEBAC1;margin-top:5px">مدت تماس: ${duration}</div>` : ''}
+                  const bad = call.status !== 'completed';
+                  const icon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="#cfe3de">' + (call.mode === 'video'
+                    ? '<path d="M3 6h12v12H3zM16 10l5-3v10l-5-3z"/>' + (bad ? '<path d="M6 9l6 6M12 9l-6 6" stroke="#005c4b" stroke-width="2"/>' : '')
+                    : '<path d="M6.6 10.8a15 15 0 006.6 6.6l2.200-2.200c.300-.300.700-.400 1-.200 1.100.400 2.300.600 3.600.600.600 0 1 .400 1 1V20c0 .600-.400 1-1 1A17 17 0 013 4c0-.600.400-1 1-1h3.500c.600 0 1 .400 1 1 0 1.200.200 2.500.600 3.600.100.300 0 .700-.200 1z"/>' + (bad ? '<path d="M15 4l5 5M20 4l-5 5" stroke="#cfe3de" stroke-width="2"/>' : '')) + '</svg>';
+                  return `<div class="wa-call"><div class="wa-call-t">${icon}<b>تماس ${mode}</b></div>
+                    <div class="wa-call-s">${escapeHtml(statuses[call.status] || 'سابقه تماس')}${call.status === 'completed' ? ' • ' + duration : ''}</div>
                   </div>`;
                 })()
               : `<div data-no-translate="1 style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8">${escapeHtml(m.message_text || '')}</div>`;
@@ -13644,7 +13645,7 @@ const contactPhone = String(attachmentMeta.phone || '').slice(0, 40)
             ${body}
             <div style="display:flex;align-items:center;justify-content:flex-start;gap:5px;direction:ltr;margin-top:7px">
             ${isMine ? `<span data-arif-chat-receipt="${m.read_at ? 'read' : 'sent'}" style="font-size:13px;font-weight:900;line-height:1;color:${m.read_at ? '#53D769' : '#25D366'}">${m.read_at ? '✓✓' : '✓'}</span>` : ''}
-            <span style="font-size:10px;color:${timeColor};text-align:left">${escapeHtml(m.created_at ? new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '')}</span>
+            <span style="font-size:10px;color:${timeColor};text-align:left">${escapeHtml(m.created_at ? new Date(m.created_at).toLocaleTimeString('fa-IR', {hour:'2-digit',minute:'2-digit'}) : '')}</span>
           </div>
           </div>
         </div>`;
@@ -13757,8 +13758,10 @@ const contactPhone = String(attachmentMeta.phone || '').slice(0, 40)
 
     const state = document.createElement('span');
     state.setAttribute('data-arif-chat-pending-status', '');
-    state.textContent = 'در حال ارسال…';
-    state.style.cssText = 'font-size:10px;color:#C8DCE3';
+    state.textContent = '◷';
+    state.title = 'در حال ارسال';
+    state.setAttribute('aria-label', 'در حال ارسال');
+    state.style.cssText = 'font-size:13px;color:#C8DCE3';
 
     footer.append(time, state);
     bubble.append(body, footer);
@@ -20982,10 +20985,7 @@ nav button.active {
 /* ARIF_JOBS_DIRECT_NAV_FIX_V1 */
 (function(){
   window.openArifJobs = function(){
-    if (
-      localStorage.getItem('arifLoginVersion') !== '4' ||
-      !localStorage.getItem('arifSessionToken')
-    ) return false;
+    
 
     if (typeof window.show !== 'function') return false;
 
@@ -33175,7 +33175,8 @@ document.getElementById('hamrahLocationClose').addEventListener('click',closeMap
           image+
           '<div style="padding:8px">'+
             '<div style="font-size:13px;font-weight:700;color:#edf3f8;line-height:1.8;min-height:44px;overflow-wrap:anywhere">'+escapeText(product.title||'محصول بدون نام')+'</div>'+
-            onlineShopPriceMarkup(product)+
+            (categoryOf(product)&&categoryOf(product)!==product.title?'<div class="sh-sub">'+escapeText(categoryOf(product))+'</div>':'')+
+onlineShopPriceMarkup(product)+
             '<div style="font-size:11px;color:#9aafbf;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🏬 '+escapeText(group.name)+'</div>'+
           '</div></article>';
       }).join('');
@@ -33376,38 +33377,25 @@ document.getElementById('hamrahLocationClose').addEventListener('click',closeMap
           ? 'ناموجود'
           : 'موجود ('+escapeText(product.stock)+')');
 
+    const row=(i,l,v)=>'<div class="pd-row">'+i+' <b>'+l+':</b> '+v+'</div>';
     productDetailContent.innerHTML=
+      '<div class="pd-top"><button type="button" class="pd-back">→</button><span>جزئیات محصول</span><button type="button" class="pd-cart">🛒 سبد خرید</button></div>'+
       media+
-      '<h3 style="color:#f1f5f9;line-height:1.8">'+escapeText(product.title||'محصول')+'</h3>'+
-      onlineShopPriceMarkup(product,true)+
-      '<div style="font-size:13px;color:#aebdca;line-height:2.1">'+
-        '<div><b>فروشگاه:</b> '+escapeText(storeName)+'</div>'+
-        '<div><b>تماس فروشنده برای این محصول:</b> '+sellerPhoneHtml+'</div>'+
-        '<div><b>دسته‌بندی:</b> '+escapeText(product.category||'عمومی')+'</div>'+
-        '<div><b>وضعیت موجودی:</b> '+stockValue+'</div>'+
-        '<div class="hamrah-product-info-light-white" style="margin-top:12px;padding:10px;border:1px solid #263750;border-radius:10px;background:#111c2e">'+
-          '<div style="color:#f1f5f9;font-weight:bold;margin-bottom:5px">اطلاعات ارسال و تحویل</div>'+
-          '<div><b>روش ارسال:</b> '+escapeText(shippingMethod)+'</div>'+
-          '<div><b>هزینه ارسال:</b> '+escapeText(shippingFeeText)+'</div>'+
-          '<div><b>مدت تحویل:</b> '+deliveryText+'</div>'+
-        '</div>'+
-        '<div class="hamrah-product-info-light-white" style="margin-top:12px;padding:10px;border:1px solid #263750;border-radius:10px;background:#111c2e">'+
-          '<div style="color:#f1f5f9;font-weight:bold;margin-bottom:5px">اطلاعات فروشگاه</div>'+
-          '<div><b>شماره تماس:</b> '+phoneHtml+'</div>'+
-          '<div><b>نشانی:</b> '+addressText+'</div>'+
-          mapHtml+
-        '</div>'+
-        '<div style="margin-top:10px"><b>توضیحات محصول:</b><br>'+escapeText(product.description||'توضیحی ثبت نشده است.')+'</div>'+
-      '</div>';
-
-    const addToCartButton = document.createElement("button");
-    addToCartButton.type = "button";
-    addToCartButton.textContent = "افزودن به سبد خرید";
-    addToCartButton.style.cssText = "width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:#16866f;color:#fff;font-weight:bold";
-    addToCartButton.addEventListener("click", function () {
-      window.hamrahOnlineShopAddToCart(product);
-    });
-    productDetailContent.appendChild(addToCartButton);
+      '<h3>'+escapeText(product.title||'محصول')+'</h3>'+
+      '<div class="pd-chips"><span>🏷 '+escapeText(product.category||'عمومی')+'</span><span class="ok">✓ '+stockValue+'</span></div>'+
+      '<div class="pd-price">'+onlineShopPriceMarkup(product,true)+'</div>'+
+      '<div class="pd-card"><h4>اطلاعات فروشگاه</h4><div class="pd-row">🏬 <b>'+escapeText(storeName)+'</b></div><div class="pd-call">📞 تماس با فروشنده: '+sellerPhoneHtml+'</div><div class="pd-row">📍 '+addressText+'</div>'+mapHtml+'</div>'+
+      '<div class="pd-card"><h4>اطلاعات ارسال و تحویل</h4>'+row('🚚','روش ارسال',escapeText(shippingMethod))+row('💰','هزینه ارسال',escapeText(shippingFeeText))+row('⏱','زمان تحویل',deliveryText)+'</div>'+
+      '<h4>مشخصات و توضیحات محصول</h4><p class="pd-desc">'+escapeText(product.description||'توضیحی ثبت نشده است.').replace(/\n/g,'<br>')+'</p>'+
+      '<div class="pd-bar"><button type="button" class="pd-add">🛒 افزودن به سبد خرید</button><div class="pd-qty"><button type="button" data-d="1">+</button><b>1</b><button type="button" data-d="-1">−</button></div></div>';
+    let qty=1;
+    const q=c=>productDetailContent.querySelector(c);
+    q('.pd-back').onclick=()=>window.hamrahCloseOnlineProduct();
+    q('.pd-cart').onclick=()=>{const c=document.getElementById('hamrahOnlineShopCartButton')||document.querySelector('.sh-cart');if(c)c.click();else window.show('cart');};
+    productDetailContent.querySelectorAll('.pd-qty button').forEach(x=>x.onclick=()=>{
+      const max=product.stock==null?99:Math.max(1,Number(product.stock)||1);
+      qty=Math.min(max,Math.max(1,qty+Number(x.dataset.d)));q('.pd-qty b').textContent=qty;});
+    q('.pd-add').onclick=()=>{for(let n=0;n<qty;n++){if(window.hamrahOnlineShopAddToCart(product)===false)break;}};
     productsGrid.hidden=true;
     productsMessage.hidden=true;
     loadMoreButton.hidden=true;
@@ -33570,7 +33558,7 @@ document.getElementById('hamrahLocationClose').addEventListener('click',closeMap
     const formatted = new Intl.NumberFormat("fa-IR").format(
       Number.isFinite(amount) ? amount : 0
     );
-    return formatted + " " + (currency === "IRR" ? "ریال" : "افغانی");
+    return formatted + " " + (currency === "IRR" ? "ریال" : currency === "USD" ? "دلار" : "افغانی");
   }
 
   function hamrahCartProduct(item) {
@@ -35246,7 +35234,7 @@ html[data-arif-theme="light"] body #arifAiPage #arifAiLiveBack {
       localStorage.getItem('arifPermanentSettings') || '{}'
     );
     if (typeof applyArifTheme === 'function') {
-      applyArifTheme(saved.theme === 'light' ? 'light' : 'dark');
+      applyArifTheme(saved.theme === 'dark' ? 'dark' : 'light');
     }
   } catch (e) {
     console.error('HAMRAH theme initialization:', e);
@@ -45336,7 +45324,7 @@ html body .app #homeMarketFeed .homeMarketGrid .homeMarketInfo b {
         window.show('home', true);
       }
     }else if(!isSecond && dx < 0){
-      window.show('homeSecondPage');
+      /* swipe page removed */
     }
   }
 
@@ -46660,6 +46648,73 @@ html[data-arif-theme="light"] body #home #homeQuickGrid > #homeMyAdsCard.arif-q:
   box-sizing:border-box!important;
 }
 </style>
+
+<script id="HAMRAH_KEYBOARD_SEND_FIX_V2">
+(function() {
+  /* HAMRAH_KEYBOARD_SEND_FIX_V2 */
+  function triggerSend() {
+    const input = document.getElementById("arifChatText");
+    if (!input || !input.value.trim()) return false;
+    if (typeof window.arifInstantSendChatText === "function") {
+      window.arifInstantSendChatText();
+      return true;
+    }
+    if (typeof window.sendArifChatText === "function") {
+      window.sendArifChatText();
+      return true;
+    }
+    if (typeof window.arifChatVoiceOrSend === "function") {
+      window.arifChatVoiceOrSend();
+      return true;
+    }
+    return false;
+  }
+
+  function wire() {
+    const input = document.getElementById("arifChatText");
+    const btn = document.getElementById("arifChatRecordButton");
+
+    if (btn && btn.dataset.kbSendBound !== "1") {
+      btn.dataset.kbSendBound = "1";
+      const onPress = (e) => {
+        if (!input || !input.value.trim()) return;
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        btn.dataset.skipNextClick = "1";
+        setTimeout(() => { delete btn.dataset.skipNextClick; }, 350);
+        try { triggerSend(); } catch (_) {}
+        requestAnimationFrame(() => input.focus({ preventScroll: true }));
+      };
+      btn.addEventListener("pointerdown", onPress, { passive: false });
+      btn.addEventListener("touchstart", onPress, { passive: false });
+      btn.addEventListener("click", (e) => {
+        if (btn.dataset.skipNextClick === "1") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      }, true);
+    }
+
+    if (input && input.dataset.kbEnterBound !== "1") {
+      input.dataset.kbEnterBound = "1";
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey && input.value.trim()) {
+          e.preventDefault();
+          triggerSend();
+          requestAnimationFrame(() => input.focus({ preventScroll: true }));
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wire);
+  } else {
+    wire();
+  }
+})();
+</script>
+
 </body>
 
 <style id="HAMRAH_HOME_UNIFIED_SHOP_SERVICES_FINAL_V3">
@@ -48196,3 +48251,1056 @@ html:not([data-arif-theme="light"]) body .app.home-scroll #home #homeQuickGrid>.
 })();
 </script>
 <!-- HOME_LAYOUT_FIX_END -->
+
+<!-- AD_WIZARD_4STEP_START -->
+<style>
+#marketFormPage#marketFormPage{background:#f4f6f8!important;padding:0 0 90px!important;direction:rtl}
+#marketFormPage#marketFormPage>div:not(#marketForm):not(.wz-top){display:none!important}
+#marketFormPage#marketFormPage #marketForm{background:transparent!important;border:0!important;box-shadow:none!important;padding:12px!important;margin:0!important}
+#marketFormPage#marketFormPage *{color:#14202b!important;-webkit-text-fill-color:#14202b!important;box-sizing:border-box}
+#marketFormPage#marketFormPage .wz-top{display:flex;gap:12px;align-items:center;background:#fff;padding:14px;font-size:17px;font-weight:800}
+#marketFormPage#marketFormPage .wz-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 12px}
+#marketFormPage#marketFormPage .wz-bars i{height:5px;border-radius:3px;background:#dce1e6}
+#marketFormPage#marketFormPage .wz-bars i.on{background:#16984a}
+#marketFormPage#marketFormPage .wz-step{display:none}
+#marketFormPage#marketFormPage .wz-step.on{display:block}
+#marketFormPage#marketFormPage .wz-card{background:#fff!important;border:1px solid #e1e5ea;border-radius:14px;padding:12px;margin-bottom:12px}
+#marketFormPage#marketFormPage :is(input,textarea,select){width:100%!important;background:#fff!important;border:1px solid #d5dbe1!important;border-radius:9px!important;padding:11px!important;margin:6px 0!important}
+#marketFormPage#marketFormPage button{width:100%;margin:6px 0 0!important;padding:11px!important;border-radius:10px!important;background:#fff!important;border:1px solid #cfd6dd!important}
+#marketFormPage#marketFormPage .wz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#marketFormPage#marketFormPage .wz-grid button{margin:0!important;min-height:76px;overflow:hidden;padding:4px!important}
+#marketFormPage#marketFormPage .wz-grid button.on{border:2px solid #16984a!important;background:#eefaf2!important}
+#marketFormPage#marketFormPage .wz-grid img{width:100%;height:66px;object-fit:cover;border-radius:6px}
+#marketFormPage#marketFormPage .wz-nav{display:flex;gap:10px}
+#marketFormPage#marketFormPage .wz-nav button.go,#marketFormPage#marketFormPage button[onclick="saveMarketAd()"]{background:#16984a!important;border-color:#16984a!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800}
+#marketFormPage#marketFormPage .wz-cities{display:none;max-height:260px;overflow-y:auto;margin-top:6px;border:1px solid #d5dbe1;border-radius:10px;background:#fff!important}
+#marketFormPage#marketFormPage .wz-cities.on{display:block}
+#marketFormPage#marketFormPage .wz-cities button{display:block;margin:0!important;border:0!important;border-bottom:1px solid #eef1f4!important;border-radius:0!important;font-size:16px!important;text-align:right;background:#fff!important}
+#marketFormPage#marketFormPage .wz-step,#marketFormPage#marketFormPage .wz-card>div{background:#fff!important}
+#marketFormPage#marketFormPage .wz-step{background:transparent!important}
+#marketFormPage#marketFormPage .wz-step:last-of-type :is(label,input,textarea,select,#marketPricePreview){font-size:18px!important;font-weight:700}
+#marketFormPage#marketFormPage .wz-step:last-of-type button{font-size:18px!important}
+html body .app #marketFormPage#marketFormPage#marketFormPage .wz-top,html body .app #marketFormPage#marketFormPage#marketFormPage .wz-card{background:#fff!important}
+html body .app #marketFormPage#marketFormPage#marketFormPage{background:#f4f6f8!important;padding-bottom:110px!important}
+html body .app #marketFormPage#marketFormPage#marketFormPage .wz-step :is(label,input,textarea,select,button,small,.sub,#marketPricePreview,#marketLocationStatus){font-size:18px!important;font-weight:700!important;line-height:1.7}
+html body .app #marketFormPage#marketFormPage#marketFormPage .wz-step .wz-grid button{font-size:16px!important}
+html body .app #marketFormPage#marketFormPage#marketFormPage > div{font-size:18px}
+html body .app.app.app.app:has(#marketFormPage:not(.hidden)) > nav:not(#a):not(#b):not(#c){display:none!important}
+</style>
+<script>
+(function(){
+ var $=function(i){return document.getElementById(i)},page=$('marketFormPage'),form=$('marketForm');
+ if(!page||!form||!$('marketPhotos'))return;
+ function mk(tag,cls,html){var e=document.createElement(tag);if(cls)e.className=cls;if(html)e.innerHTML=html;if(tag==='button')e.type='button';return e}
+ var box=function(id){return $(id).parentElement},old=[].slice.call(form.children),steps=[],bars=mk('div','wz-bars','<i></i><i></i><i></i><i></i>'),num=mk('div'),cur=0,files=[];
+ var submit=form.querySelector('button[onclick="saveMarketAd()"]'),warn=form.querySelector('.sub'),status=$('marketSaveStatus');
+ function card(){var c=mk('div','wz-card');[].forEach.call(arguments,function(n){c.appendChild(n)});return c}
+ var cat=$('marketCategory'),cats=mk('div','wz-grid');
+ [].forEach.call(cat.options,function(o){var b=mk('button');b.textContent=o.text;b.onclick=function(){cat.value=o.value;paint()};cats.appendChild(b)});
+ function paint(){[].forEach.call(cats.children,function(b,i){b.classList.toggle('on',i===cat.selectedIndex)})}
+ var catBox=box('marketCategory');cat.style.setProperty('display','none','important');catBox.appendChild(cats);
+ var city=$('marketCity'),list=mk('div','wz-cities');
+ var P='کابل،هرات،بلخ،قندهار،ننگرهار،کندز،غزنی،بامیان،دایکندی،بدخشان،بادغیس،بغلان،فراه،فاریاب،غور،هلمند،جوزجان،کاپیسا،خوست،کنر،لغمان،لوگر،نیمروز،نورستان،ارزگان،پکتیا،پکتیکا،پنجشیر،پروان،سمنگان،سرپل،تخار،میدان وردک،زابل'.split('،');
+ function show(all){var q=all?'':city.value.trim();list.innerHTML='';P.filter(function(n){return n.indexOf(q)>-1}).forEach(function(n){var b=mk('button');b.textContent=n;b.onclick=function(){city.value=n;list.classList.remove('on');pick.textContent='انتخاب ولایت ▼'};list.appendChild(b)});list.classList.toggle('on',list.children.length>0)}
+ var pick=mk('button');pick.textContent='انتخاب ولایت ▼';pick.onclick=function(){if(list.classList.contains('on'))list.classList.remove('on');else show(true)};
+ city.placeholder='نام شهر را بنویسید یا انتخاب کنید';city.setAttribute('autocomplete','off');city.addEventListener('input',function(){if(city.value.trim())show(false);else list.classList.remove('on')});
+ box('marketCity').appendChild(pick);box('marketCity').appendChild(list);
+ var inp=$('marketPhotos'),slots=mk('div','wz-grid');inp.style.setProperty('display','none','important');
+ function draw(){slots.innerHTML='';for(var i=0;i<7;i++){(function(i){var b=mk('button'),f=files[i];
+   if(f){var im=mk('img');im.src=URL.createObjectURL(f);b.appendChild(im);b.appendChild(mk('small','','حذف ✕'));b.onclick=function(){files.splice(i,1);sync()}}
+   else{b.textContent=i?'＋ افزودن':'📷 عکس اصلی';b.onclick=function(){inp.value='';inp.click()}}
+   slots.appendChild(b)})(i)}}
+ function sync(){var d=new DataTransfer();files.forEach(function(f){d.items.add(f)});inp.files=d.files;draw()}
+ inp.addEventListener('change',function(){var n=[].slice.call(inp.files);if(files.length+n.length>7)alert('حداکثر ۷ عکس انتخاب کنید.');Promise.all(n.map(toJpg)).then(function(r){var good=r.filter(Boolean);if(good.length<r.length)alert('این عکس خوانده نشد. عکس دیگری انتخاب کنید.');files=files.concat(good).slice(0,7);sync()})});
+ function toJpg(f){return new Promise(function(res){var u=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){res(b?new File([b],'photo.jpg',{type:'image/jpeg'}):null)},'image/jpeg',.85)};
+  im.onerror=function(){URL.revokeObjectURL(u);res(null)};im.src=u})}
+ box('marketPhotos').appendChild(slots);
+ var groups=[[card(catBox),card(box('marketTitle'))],[card(box('marketCity')),card(box('marketAddress'))],[card(box('marketPhotos')),card(box('marketVideo'))].concat(warn?[card(warn)]:[]),[card(box('marketPrice')),card(box('marketDescription')),card(box('marketPhone'))]];
+ form.appendChild(num);form.appendChild(bars);
+ function go(n){cur=n;steps.forEach(function(s,i){s.classList.toggle('on',i===n)});[].forEach.call(bars.children,function(b,i){b.classList.toggle('on',i<=n)});num.textContent='مرحله '+'۱۲۳۴'[n]+' از ۴';window.scrollTo(0,0)}
+ function ok(){if(cur===0&&!$('marketTitle').value.trim()){alert('عنوان آگهی را وارد کنید.');return false}return true}
+ groups.forEach(function(g,i){var s=mk('div','wz-step'),nav=mk('div','wz-nav');g.forEach(function(c){s.appendChild(c)});
+   if(i===3){if(status)s.appendChild(status);s.appendChild(submit)}
+   if(i){var p=mk('button');p.textContent='قبلی';p.onclick=function(){go(i-1)};nav.appendChild(p)}
+   if(i<3){var x=mk('button','go');x.textContent='ادامه';x.onclick=function(){if(ok())go(i+1)};nav.appendChild(x)}
+   s.appendChild(nav);form.appendChild(s);steps.push(s)});
+ old.forEach(function(n){if(n.parentNode===form&&!n.classList.contains('wz-step'))n.style.setProperty('display','none','important')});
+ var top=mk('div','wz-top'),back=mk('span');back.textContent='→';back.onclick=function(){cur?go(cur-1):window.closeMarketForm()};top.appendChild(back);top.appendChild(mk('span','','ثبت آگهی جدید'));page.insertBefore(top,page.firstChild);
+ var hidden=true;new MutationObserver(function(){var h=page.classList.contains('hidden');if(hidden&&!h){files=Array.from(inp.files);draw();paint();go(0)}hidden=h}).observe(page,{attributes:true,attributeFilter:['class']});
+ draw();paint();go(0);
+})();
+</script>
+<!-- AD_WIZARD_4STEP_END -->
+
+<!-- GREEN_NAV_STICKY_ROW_START -->
+<style>
+html body .app.app.app > nav:not(#a):not(#b):not(#c) button:is(.active,.arif-on),html body .app.app.app > nav:not(#a):not(#b):not(#c) button:is(.active,.arif-on) *{color:#12805c!important;-webkit-text-fill-color:#12805c!important}
+</style>
+<script>
+(function(){
+ var s=document.getElementById('homeTopSearchRow'),g=document.getElementById('homeQuickGrid');
+ if(!s||!g)return;
+ function set(k,v){g.style.setProperty(k,v,'important')}
+ function run(){
+  var light=document.documentElement.dataset.arifTheme==='light';
+  set('position','sticky');set('top',(s.offsetHeight-1)+'px');set('z-index','1001');set('margin','0');set('width','auto');set('max-width','none');set('border-radius','0');set('box-sizing','border-box');
+  var a=document.querySelector('.app').getBoundingClientRect(),r=g.getBoundingClientRect();
+  if(r.width){set('margin-left',(a.left-r.left)+'px');set('margin-right',(r.right-a.right)+'px');set('width',a.width+'px');set('gap','0');set('padding-left','0');set('padding-right','0');
+   [].forEach.call(g.children,function(c){[['flex','0 0 '+a.width/5+'px'],['width',a.width/5+'px'],['min-width','0'],['max-width','none'],['margin','0']].forEach(function(x){c.style.setProperty(x[0],x[1],'important')})})}
+  set('background',light?'#fff':getComputedStyle(document.querySelector('.app')).backgroundColor);
+ }
+ [100,800,2500,4000].forEach(function(t){setTimeout(run,t)});
+ new ResizeObserver(run).observe(s);
+ new MutationObserver(run).observe(document.documentElement,{attributes:true,attributeFilter:['data-arif-theme']});
+})();
+</script>
+<!-- GREEN_NAV_STICKY_ROW_END -->
+
+<!-- MESSENGER_DESIGN_START -->
+<style>
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage{background:#111827!important;color:#fff!important;direction:rtl;padding:0 0 84px!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage :is(header,.arifInboxSearchWrap,#arifMessengerTabs,.arifInboxContent,.arifInboxTop,.arifInboxMeta,.arifInboxList,.arifInboxHeading){background:transparent!important;box-shadow:none!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage header{display:flex!important;align-items:center;gap:12px;padding:12px 16px!important;border:0!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxProfileButton{order:0;border:2px solid #17b987!important;border-radius:50%!important;width:48px!important;height:48px!important;background:#1f2937!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxHeadingTitle{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:22px!important;font-weight:800}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-tools{margin-right:auto;display:flex;gap:4px}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-tools button{background:none!important;border:0!important;color:#cbd5e1!important;font-size:26px!important;width:38px}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxSearchWrap{margin:4px 14px 8px!important;width:calc(100% - 28px)!important;box-sizing:border-box;border:1px solid #374151!important;border-radius:12px!important;background:#1b2434!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage #arifInboxSearch{background:transparent!important;border:0!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage #arifMessengerTabs{display:flex!important;border-bottom:1px solid #273244!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage #arifMessengerTabs button{flex:1;background:none!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;color:#9ca3af!important;-webkit-text-fill-color:#9ca3af!important;font-size:14px!important;padding:12px 2px!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage #arifMessengerTabs button.active{color:#17b987!important;-webkit-text-fill-color:#17b987!important;border-bottom-color:#17b9c0!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage [data-tab=groups]{order:1}html body .app #arifInboxPage#arifInboxPage#arifInboxPage [data-tab=channels]{order:2}html body .app #arifInboxPage#arifInboxPage#arifInboxPage [data-tab=calls]{order:3}html body .app #arifInboxPage#arifInboxPage#arifInboxPage [data-tab=status]{order:4}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage #arifInboxList > button.arifInboxItem{display:flex!important;gap:12px;background:#111827!important;border:0!important;border-bottom:1px solid #273244!important;border-radius:0!important;margin:0!important;padding:13px 16px!important;width:100%!important;box-shadow:none!important;text-align:right}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxContent{flex:1;min-width:0}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxName{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:17px!important;font-weight:700}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage :is(.arifInboxPreview,.arifInboxTimestamp,.arifInboxPhone,.arifInboxPresenceText,.arifInboxType){color:#9ca3af!important;-webkit-text-fill-color:#9ca3af!important;background:none!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxAvatar{width:52px!important;height:52px!important;flex:0 0 52px;border-radius:50%!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxAvatarFallback{font-weight:700;font-size:19px}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .arifInboxOnlineDot:not([hidden]){background:#17b987!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-nav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);background:#1b2434;border-top:1px solid #273244;padding:8px 0 10px}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-nav button{background:none!important;border:0!important;color:#9ca3af!important;-webkit-text-fill-color:#9ca3af!important;font-size:12px!important;line-height:1.8}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-nav button b{display:block;font-size:21px;filter:grayscale(1)}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-nav button.on{color:#17b987!important;-webkit-text-fill-color:#17b987!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage .wa-fab{position:fixed;left:16px;bottom:92px;z-index:51;width:58px;height:58px;border-radius:16px;border:0!important;background:#17b987!important;color:#06251b!important;font-size:28px!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('arifInboxPage');if(!p)return;
+ function el(t,c,h){var e=document.createElement(t);e.className=c;e.innerHTML=h||'';if(t==='button')e.type='button';return e}
+ var s=document.getElementById('arifInboxSearch'),tools=el('div','wa-tools'),a=el('button','','⌕'),m=el('button','','⋮');
+ a.onclick=function(){s.focus()};m.onclick=function(){window.openArifChatSettings&&window.openArifChatSettings()};
+ tools.appendChild(a);tools.appendChild(m);p.querySelector('header').appendChild(tools);
+ s.placeholder='جستجو در پیام‌ها، مخاطبین، گروه‌ها...';
+ var nav=el('div','wa-nav');
+ [['chats','💬','گفتگوها'],['groups','👥','گروه‌ها'],['channels','📢','کانال‌ها'],['calls','📞','تماس‌ها'],['','⚙️','تنظیمات']].forEach(function(x){var b=el('button','','<b>'+x[1]+'</b>'+x[2]);b.dataset.go=x[0];b.onclick=function(){if(x[0]){window.arifMessengerTab(x[0]);mark()}else m.onclick()};nav.appendChild(b)});
+ var fab=el('button','wa-fab','✎');fab.title='گفتگوی جدید';fab.onclick=function(){window.arifMessengerTab('chats');mark();s.focus()};
+ p.appendChild(nav);p.appendChild(fab);
+ function mark(){var t=p.querySelector('#arifMessengerTabs .active');[].forEach.call(nav.children,function(b){b.classList.toggle('on',!!t&&b.dataset.go===t.dataset.tab)})}
+ var C=['#4fd1c5','#63b3ed','#f6c453','#b794f4','#f6a35c'];
+ function initials(){[].forEach.call(p.querySelectorAll('.arifInboxItem'),function(it){var f=it.querySelector('.arifInboxAvatarFallback'),n=it.querySelector('.arifInboxName');if(!f||!n||f.dataset.done)return;f.dataset.done=1;var t=n.textContent.trim(),w=t.split(/\s+/);var c=C[t.charCodeAt(0)%5];f.textContent=((w[0]||'')[0]||'')+(w[1]?'\u200c'+w[1][0]:'');f.style.setProperty('color',c,'important');f.style.setProperty('-webkit-text-fill-color',c,'important');f.parentElement.style.setProperty('background',c+'33','important')})}
+ new MutationObserver(function(){initials();mark()}).observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ mark();initials();
+})();
+</script>
+<!-- MESSENGER_DESIGN_END -->
+
+<!-- CHAT_FIXED_BARS_START -->
+<style>
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage>header{order:1!important}html body .app #arifInboxPage#arifInboxPage#arifInboxPage>.arifInboxSearchWrap{order:2!important}html body .app #arifInboxPage#arifInboxPage#arifInboxPage>#arifMessengerTabs{order:3!important}html body .app #arifInboxPage#arifInboxPage#arifInboxPage>.wa-scroll{order:4!important}html body .app #arifInboxPage#arifInboxPage#arifInboxPage>.wa-nav{order:5!important}
+html body .app #home #homeQuickGrid>.arif-q.arif-q.arif-q:not(#a):not(#b):not(#c):not(#d):not(#e){flex:0 0 20%!important;min-width:0!important;width:20%!important}
+html body .app #home #homeQuickGrid:not(#a):not(#b):not(#c):not(#d){gap:0!important;padding-left:0!important;padding-right:0!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage:not(.hidden){position:fixed!important;inset:0!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:0!important;margin:0!important;transform:none!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage>:is(header,.arifInboxSearchWrap,#arifMessengerTabs){flex:0 0 auto!important}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage>.wa-scroll{flex:1 1 0!important;min-height:0;overflow-y:auto!important;-webkit-overflow-scrolling:touch;padding-bottom:90px}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage>.wa-nav{position:static!important;flex:0 0 auto}
+html body .app #arifInboxPage#arifInboxPage#arifInboxPage>.wa-fab{position:absolute!important;bottom:96px!important}
+html body .app #arifInboxPage #arifInboxList{height:auto!important;max-height:none!important;overflow:visible!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('arifInboxPage'),tabs=document.getElementById('arifMessengerTabs');if(!p||!tabs)return;
+ var box=document.createElement('div');box.className='wa-scroll';var nav=p.querySelector('.wa-nav');if(!nav)return;p.insertBefore(box,nav);
+ function move(){[].slice.call(p.children).forEach(function(c){if(c!==box&&c!==tabs&&!c.matches('header,.arifInboxSearchWrap,.wa-nav,.wa-fab,script,style')&&getComputedStyle(c).position!=='fixed')box.appendChild(c)})}
+ move();new MutationObserver(move).observe(p,{childList:true});
+})();
+</script>
+<!-- CHAT_FIXED_BARS_END -->
+
+<!-- SHOP_DESIGN_START -->
+<style>
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d){background:#f7f9f9!important;direction:rtl;padding:0 0 92px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopTopBar{display:grid!important;grid-template-columns:1fr auto auto!important;grid-template-areas:"t c m" "s s s"!important;gap:10px;align-items:center;background:#fff!important;border-bottom:1px solid #e3e8e6!important;padding:12px 14px!important;box-shadow:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .hamrah-shop-top-title{grid-area:t!important;display:flex;gap:10px;align-items:center;text-align:right}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .hamrah-shop-top-title b{font-size:20px!important;color:#111!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .hamrah-shop-top-title span{display:none}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .hamrah-shop-top-actions{grid-area:m!important;position:static!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .hamrah-shop-top-actions button:first-child{display:none}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) :is(.hamrah-shop-top-actions button,.sh-cart,.sh-back){background:#fff!important;color:#17332b!important;-webkit-text-fill-color:#17332b!important;border:0!important;font-size:22px;width:auto!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .sh-cart{grid-area:c!important;border:1px solid #d5ddda!important;border-radius:10px!important;font-size:14px;padding:8px 12px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopSearch{grid-area:s!important;width:100%!important;position:static!important;margin:0!important;border:1px solid #d5ddda!important;border-radius:11px!important;padding:13px!important;background:#fff!important;box-sizing:border-box}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopPurchaseBanner{background:#e3f4e8!important;border:1px solid #a9d8b8!important;border-radius:14px!important;margin:14px 12px!important;padding:14px!important;box-shadow:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopPurchaseBanner *{color:#135c3a!important;-webkit-text-fill-color:#135c3a!important;background:transparent!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopCategories{display:flex!important;gap:8px;overflow-x:auto;padding:0 12px 12px!important;margin:0!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopCategories button{flex:0 0 auto;width:auto!important;background:#fff!important;border:1px solid #d5ddda!important;border-radius:22px!important;padding:8px 16px!important;color:#222!important;-webkit-text-fill-color:#222!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopCategories button.sh-on{background:#e3f4e8!important;border-color:#1f6b4b!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px;padding:0 12px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid :is(.hamrah-online-store-row,.hamrah-online-store-track){display:contents!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid article{width:auto!important;min-width:0!important;max-width:none!important;margin:0!important;padding:5px!important;background:#fff!important;border:1px solid #e0e6e3!important;border-radius:14px!important;box-shadow:none!important;text-align:right;overflow:hidden}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid article>:is(img,div:first-child){width:100%!important;height:auto!important;aspect-ratio:1/.82;object-fit:cover;border-radius:10px!important;background:#f1f1ee!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid article>div:last-child{padding:8px 4px!important;background:#fff!important;height:auto!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid article>div:last-child *{color:#1b2421!important;-webkit-text-fill-color:#1b2421!important;font-size:13px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid article>div:last-child>div:first-child{font-size:14px!important;font-weight:800;margin-bottom:6px}
+body .sh-nav.sh-nav{position:fixed;bottom:0;left:0;right:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #e0e6e3;padding:7px 0 9px}
+body .sh-nav.sh-nav button{background:none!important;border:0!important;font-size:11px!important;color:#64706c!important;-webkit-text-fill-color:#64706c!important;line-height:1.9;padding:0!important}
+body .sh-nav.sh-nav button b{display:block;font-size:20px}
+body .sh-nav.sh-nav button:first-child{color:#145c41!important;-webkit-text-fill-color:#145c41!important;font-weight:800}
+html body .app.app.app.app:has(#onlineShopPage:not(.hidden))>nav:not(#a):not(#b):not(#c){display:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) .hamrah-shop-top-title{background:#fff!important;border:0!important;position:static!important;width:auto!important;transform:none!important;margin:0!important;padding:0!important;flex-direction:row!important;justify-content:flex-start!important}
+body .sh-nav.sh-nav{z-index:99999}
+html body .sh-nav.sh-nav>button:not(#a):not(#b):not(#c){background:#fff!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;min-height:0!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage #onlineShopPurchaseBanner:not(#a):not(#b):not(#c){margin:14px 12px!important;width:auto!important;box-sizing:border-box}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage button.sh-cart:not(#a):not(#b):not(#c):not(#d){grid-area:c!important;position:static!important;margin:0!important;background:#fff!important;border:1px solid #d5ddda!important;box-shadow:none!important;color:#17332b!important;-webkit-text-fill-color:#17332b!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('onlineShopPage');if(!p)return;
+ var top=document.getElementById('onlineShopTopBar'),cats=document.getElementById('onlineShopCategories'),grid=document.getElementById('onlineShopProductsGrid'),msg=document.getElementById('onlineShopProductsMessage'),ban=document.getElementById('onlineShopPurchaseBanner');
+ function btn(c,h,f){var b=document.createElement('button');b.type='button';b.className=c;b.innerHTML=h;b.onclick=f;return b}
+ function cart(){var m=mine();if(m)m.click();else window.show('cart')}
+ top.querySelector('.hamrah-shop-top-title').prepend(btn('sh-back','→',function(){window.show('home')}));
+ function mine(){return [].find.call(p.querySelectorAll('button'),function(b){return /سبد خرید \(/.test(b.textContent)})}
+ setTimeout(function(){var m=mine();if(m){m.classList.add('sh-cart');top.appendChild(m)}},1200);
+ ban.parentElement.insertBefore(cats,msg);
+ var nav=document.createElement('div');nav.className='sh-nav';
+ [['⌂','خانه',function(){window.show('home')}],['🛒','سبد خرید',cart],['<i class="sh-plus">+</i>','ثبت فروشگاه',function(){window.show('onlineShopMenuPage')}],['🏬','فروشگاه‌ها',function(){var q=document.getElementById('onlineShopSearch');q.value='';q.dispatchEvent(new Event('input'));window.hamrahLoadOnlineProducts&&window.hamrahLoadOnlineProducts(true);window.scrollTo(0,0)}],['👤','پروفایل',function(){window.arifOpenOwnProfileHub&&window.arifOpenOwnProfileHub()}]].forEach(function(x){nav.appendChild(btn('','<b>'+x[0]+'</b>'+x[1],x[2]))});
+ document.body.appendChild(nav);
+ function vis(){nav.style.display=p.classList.contains('hidden')?'none':'grid'}
+ new MutationObserver(vis).observe(p,{attributes:true,attributeFilter:['class']});vis();
+ cats.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;setTimeout(function(){[].forEach.call(cats.querySelectorAll('button'),function(x){x.classList.toggle('sh-on',x.dataset.onlineCategory===b.dataset.onlineCategory)})},50)});
+})();
+</script>
+<!-- SHOP_DESIGN_END -->
+
+<!-- SHOP_V2 -->
+<style>
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage .hamrah-shop-top-actions:not(#a):not(#b):not(#c):not(#d){display:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage #onlineShopCategories:not(#a):not(#b):not(#c):not(#d){display:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d){padding-bottom:150px!important}
+html body .sh-nav.sh-nav.sh-nav{padding-bottom:max(52px,env(safe-area-inset-bottom,0px))!important}
+html body .sh-nav.sh-nav .sh-plus{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#12805c;color:#fff!important;-webkit-text-fill-color:#fff!important;font-style:normal;font-size:22px;line-height:1}
+html body .app #onlineShopProductsGrid .sh-sub{font-size:13px!important;opacity:.75;margin-bottom:4px}
+</style>
+
+<!-- CHAT_DESIGN_START -->
+<style>
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(.hidden){position:fixed!important;inset:0!important;height:auto!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;padding:0!important;margin:0!important;background:#0f1a1f url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27180%27%20height%3D%27180%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.06%27%20stroke-width%3D%271.5%27%3E%3Ccircle%20cx%3D%2735%27%20cy%3D%2740%27%20r%3D%2713%27/%3E%3Cpath%20d%3D%27M29%2043q6%206%2012%200M30%2036h1M40%2036h1%27/%3E%3Cpath%20d%3D%27M100%2025h30v18h-16l-8%207v-7h-6z%27/%3E%3Ccircle%20cx%3D%27135%27%20cy%3D%27115%27%20r%3D%2714%27/%3E%3Cellipse%20cx%3D%27135%27%20cy%3D%27115%27%20rx%3D%2726%27%20ry%3D%277%27%20transform%3D%27rotate%28-20%20135%20115%29%27/%3E%3Cpath%20d%3D%27M60%20100l4%2010%2010%204-10%204-4%2010-4-10-10-4%2010-4zM20%20150q18-14%2036%200-18%2014-36%200z%27/%3E%3C/svg%3E")!important;direction:rtl}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatHeader{flex:0 0 auto;display:flex!important;direction:rtl;align-items:center;gap:8px;background:#1f2c33!important;border:0!important;padding:14px 8px 10px!important;margin:0!important;position:relative!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatBack{order:0;background:none!important;border:0!important;color:#fff!important;font-size:30px!important;transform:scaleX(-1);width:28px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatAvatar{order:1;width:44px!important;height:44px!important;flex:0 0 44px;border-radius:50%!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatIdentity{order:2;flex:1;min-width:0;text-align:right}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatName{color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:17px!important;font-weight:800}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatOnline{color:#9fb0b8!important;-webkit-text-fill-color:#9fb0b8!important;font-size:13px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifCallHeaderButtons{order:3;display:flex!important;gap:6px}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) :is(.arifCallHeaderBtn,.arifChatMenuButton){background:none!important;border:0!important;box-shadow:none!important;color:#fff!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifCallHeaderBtn svg{width:24px;height:24px}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatMenuButton{order:4}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatMenuButton span{background:#fff!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatProfileButton{display:none!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatStatus{flex:0 0 auto;background:transparent!important;color:#9fb0b8!important;font-size:11px!important;padding:2px!important;margin:0!important;border:0!important;text-align:center}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatStatus:empty{display:none!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages{flex:1 1 0!important;min-height:0!important;height:auto!important;max-height:none!important;overflow-y:auto!important;background:transparent!important;padding:8px 10px!important;margin:0!important;border:0!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row]{margin:4px 0!important;direction:rtl}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row][data-mine="1"]{justify-content:flex-start!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row][data-mine="0"]{justify-content:flex-end!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row]>div{display:flex!important;flex-wrap:wrap;align-items:flex-end;column-gap:10px;padding:7px 12px!important;border:0!important;box-shadow:none!important;color:#fff!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row][data-mine="1"]>div{background:#075e4f!important;border-radius:14px 3px 14px 14px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row][data-mine="0"]>div{background:#202c33!important;border-radius:3px 14px 14px 14px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatMessages [data-arif-chat-row]>div>div:last-child{margin-top:0!important;margin-inline-start:auto;font-size:11px;opacity:.75}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) [data-arif-chat-receipt="read"]{color:#53bdeb!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatComposer{flex:0 0 auto;position:relative!important;inset:auto!important;transform:none!important;background:transparent!important;border:0!important;margin:0!important;padding:6px 8px max(52px,env(safe-area-inset-bottom,0px))!important;box-shadow:none!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatComposer:focus-within{padding-bottom:8px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifChatInputRow{display:flex!important;direction:rtl;gap:8px;align-items:center;background:transparent!important;border:0!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) .arifCompactMessageFrame{flex:1;display:flex!important;direction:rtl;align-items:center;background:#202c33!important;border:1px solid #3a4a53!important;border-radius:28px!important;padding:2px 10px!important;min-height:50px}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatImageSend{background:none!important;border:0!important;box-shadow:none!important;color:#9fb0b8!important;filter:grayscale(1);font-size:22px!important;width:36px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatText{flex:1;background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:16px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c) #arifChatRecordButton{width:50px!important;height:50px!important;flex:0 0 50px;border-radius:50%!important;border:0!important;background:#12a67f!important;color:#fff!important;font-size:22px!important}
+</style>
+<!-- CHAT_DESIGN_END -->
+
+<!-- PROFILE_DESIGN_START -->
+<style>
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c){background:#f7f9f9!important;direction:rtl;padding:0 0 60px!important;margin:0!important;min-height:100vh;text-align:center}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-header{display:flex!important;direction:rtl;justify-content:space-between;align-items:center;background:#fff!important;border-bottom:1px solid #e3e8e8!important;padding:14px!important;margin:0 0 18px!important;position:static!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-header *{color:#111827!important;-webkit-text-fill-color:#111827!important;background:transparent!important;border:0!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-header>button{font-size:28px!important;transform:scaleX(-1)}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-menu-wrap{display:none!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-gear{transform:none!important;font-size:24px!important;filter:grayscale(1)}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-photo{width:112px!important;height:112px!important;margin:0 auto!important;border-radius:50%!important;border:3px solid #12805c!important;background:#fff!important;overflow:hidden}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-photo img{width:100%;height:100%;object-fit:cover}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-name{order:0;color:#111827!important;-webkit-text-fill-color:#111827!important;font-size:21px!important;font-weight:800;margin:10px 0 2px!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-username{color:#64748b!important;-webkit-text-fill-color:#64748b!important;font-size:15px!important;direction:ltr}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-add-story{width:auto!important;background:#12805c!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;border-radius:24px!important;padding:10px 22px!important;margin:12px auto!important;display:inline-block!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .arif-own-profile-info{display:none!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-list{background:#fff;border:1px solid #e3e8e8;border-radius:18px;margin:8px 14px;padding:2px 14px;box-shadow:0 2px 8px #0000000f}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-list button{display:flex!important;width:100%!important;align-items:center;gap:12px;background:transparent!important;border:0!important;border-bottom:1px solid #edf0f2!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:15px 0!important;color:#111827!important;-webkit-text-fill-color:#111827!important;font-size:16px!important;text-align:right}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-list button i{font-style:normal;filter:grayscale(1);width:24px}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-list button span{flex:1}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-list button:last-child{border:0!important}
+html body .app #arifOwnProfilePage#arifOwnProfilePage#arifOwnProfilePage:not(#a):not(#b):not(#c) .pf-list button.red{color:#d32f2f!important;-webkit-text-fill-color:#d32f2f!important}
+html body .app.app.app.app:has(#arifOwnProfilePage:not(.hidden))>nav:not(#a):not(#b):not(#c){display:none!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('arifOwnProfilePage');if(!p)return;
+ var $=function(i){return document.getElementById(i)};
+ function btn(c,h,f){var b=document.createElement('button');b.type='button';b.className=c;b.innerHTML=h;b.onclick=f;return b}
+ p.querySelector('.arif-own-profile-header').appendChild(btn('pf-gear','⚙️',function(){window.show('fullSettings')}));
+ var photo=$('arifOwnProfilePhoto'),story=p.querySelector('.arif-own-profile-add-story');
+ var after=$('arifOwnProfileUsername');after.after(story);photo.after($('arifOwnProfileName'),after,story);
+ photo.onclick=function(){window.arifOpenOwnStoryViewer&&window.arifOpenOwnStoryViewer()};
+ var list=document.createElement('div');list.className='pf-list';
+ [['👤','ویرایش اطلاعات پروفایل',function(){window.arifEditProfile&&window.arifEditProfile()}],
+  ['📄','آگهی‌های من',function(){window.openCustomerAds()}],
+  ['💬','پشتیبانی و ارتباط با ما',function(){location.href='https://wa.me/989363587681'}],
+  ['↪️','خروج از حساب کاربری',function(){if(confirm('از حساب کاربری خارج می‌شوید؟')){localStorage.removeItem('arifSessionToken');localStorage.removeItem('arifLoginVersion');location.reload()}}]
+ ].forEach(function(x,i){list.appendChild(btn(i===3?'red':'','<i>'+x[0]+'</i><span>'+x[1]+'</span><em>‹</em>',x[2]))});
+ p.appendChild(list);
+})();
+</script>
+<!-- PROFILE_DESIGN_END -->
+
+<!-- HOME_COMPACT_ON_SCROLL -->
+<style>
+html body .app #home #homeQuickGrid>.arif-q i,html body .app #home #homeQuickGrid>.arif-q span{transition:font-size .18s,line-height .18s}
+</style>
+<script>
+(function(){
+ var h=document.getElementById('home'),s=document.getElementById('homeTopSearchRow'),g=document.getElementById('homeQuickGrid');
+ if(!h||!s||!g)return;
+ var on=false,keys=['height','min-height','max-height','padding-top','padding-bottom'];
+ function put(e,o){Object.keys(o).forEach(function(k){e.style.setProperty(k,o[k],'important')})}
+ function clear(e,k){k.forEach(function(x){e.style.removeProperty(x)})}
+ function apply(){
+  var items=[].slice.call(g.children);
+  if(on){
+   var sh=s.dataset.full-22;put(s,{height:sh+'px','min-height':sh+'px','max-height':sh+'px'});
+   s.classList.add('cmp');
+   put(g,{height:'48px','min-height':'48px',padding:'0'});
+   items.forEach(function(c){put(c,{height:'48px','min-height':'0',padding:'2px 0',gap:'0'});var i=c.querySelector('i'),t=c.querySelector('span');if(i)put(i,{'font-size':'19px',height:'24px','line-height':'24px',margin:'0'});if(t)put(t,{'font-size':'9.5px','line-height':'16px',margin:'0'})});
+  }else{
+   clear(s,keys);s.classList.remove('cmp');clear(g,['height','min-height','padding']);
+   items.forEach(function(c){clear(c,['height','min-height','padding','gap']);var i=c.querySelector('i'),t=c.querySelector('span');if(i)clear(i,['font-size','height','line-height','margin']);if(t)clear(t,['line-height','margin'])});
+  }
+ }
+ document.addEventListener('scroll',function(e){
+  if(h.classList.contains('hidden'))return;
+  var t=e.target===document?document.scrollingElement:e.target;
+  if(!t||!t.contains(h))return;
+  var y=t.scrollTop;
+  if(!on&&y>70){s.dataset.full=s.offsetHeight;on=true;apply()}else if(on&&y<8){on=false;apply()}
+ },true);
+})();
+</script>
+
+<!-- GUEST_MODE_START -->
+<script>
+(function(){
+ function ok(){return localStorage.getItem('arifLoginVersion')==='4'&&!!localStorage.getItem('arifSessionToken')}
+ window.arifNeedsLogin=/^(arifInboxPage|arifChatPage|arifChatSettingsPage|arifMessenger\w+|arifAiPage|marketFormPage|arifOwnProfilePage|account|wallet|cart|customerAdsPage|onlineShopMenuPage|onlineShopManagePage|onlineShopProductEditorPage|onlineShopRegisterPage)$/;
+ window.arifAsk=function(){if(ok())return true;alert('برای این بخش اول ثبت‌نام کنید یا وارد حساب شوید.');window.arifShowAuth&&window.arifShowAuth();return false};
+ ['openArifInbox','openArifAI','openArifAi','openMarketForm','arifOpenOwnProfileHub','openCustomerAds','hamrahOnlineShopAddToCart','hamrahOpenCartPage','openArifChat','arifEditProfile'].forEach(function(n){var f=window[n];if(typeof f==='function')window[n]=function(){if(!window.arifAsk())return false;return f.apply(this,arguments)}});
+ var private_=/(سبد خرید|ثبت فروشگاه|ثبت آگهی|پیام‌رسان|هوش مصنوعی|پروفایل|تماس|واتساپ|چت|ارسال پیام|شماره)/;
+ window.addEventListener('click',function(e){
+  if(ok()||document.getElementById('profileOverlay'))return;
+  var t=e.target.closest('button,a,[onclick],.arif-q');if(!t)return;
+  var href=t.getAttribute('href')||'',txt=(t.textContent||'').trim();
+  if(/^(tel:|sms:)|wa\.me/.test(href)||(txt.length<40&&private_.test(txt))){e.preventDefault();e.stopImmediatePropagation();window.arifAsk()}
+ },true);
+ if(!ok()){
+  var re=/(?:\+|00)?(?:93|98)[0-9۰-۹]{8,11}|[0۰][0-9۰-۹]{8,11}/g,msg='🔒 برای دیدن شماره ثبت‌نام کنید';
+  function mask(n){if(n.nodeType===3){if(!n.parentElement||n.parentElement.closest('script,style,#profileOverlay'))return;var v=n.nodeValue.replace(re,msg);if(v!==n.nodeValue)n.nodeValue=v}else if(n.nodeType===1&&!n.matches('script,style,#profileOverlay'))n.childNodes.forEach(mask)}
+  mask(document.body);
+  new MutationObserver(function(m){m.forEach(function(x){if(x.type==='characterData')mask(x.target);else x.addedNodes.forEach(mask)})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  var timer=setInterval(function(){if(ok()&&!document.getElementById('profileOverlay')){clearInterval(timer);location.reload()}},1500);
+ }
+})();
+</script>
+<!-- GUEST_MODE_END -->
+
+<!-- REGISTER_2STEP -->
+<style>
+html body #profileOverlay#profileOverlay#profileOverlay.arif2{position:fixed!important;inset:0!important;background:#f7f9f9!important;display:block!important;overflow-y:auto!important;padding:0!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg{background:#f7f9f9!important;border:0!important;box-shadow:none!important;width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:14px 18px 70px!important;direction:rtl;box-sizing:border-box}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg :is(h2,h3,p,label,div,span,b){color:#15211d!important;-webkit-text-fill-color:#15211d!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg>h2,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg>p,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pProfileHeader,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pUser,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg label.r2x,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pPasswordArea{display:none!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h{text-align:center;margin:34px 0 16px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h b{display:block;font-size:19px;margin-bottom:10px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#14795a;color:#fff;font-style:normal;margin:0 16px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h i.off{background:#dfe6e3;color:#555}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h u{display:block;height:6px;border-radius:4px;background:#dfe6e3;margin:10px 25% 14px;text-decoration:none}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h s{display:block;height:6px;border-radius:4px;background:#14795a}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg label{display:block;text-align:right;margin:10px 0 4px!important;font-weight:700}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg :is(input,select){width:100%!important;box-sizing:border-box;background:#fff!important;color:#15211d!important;-webkit-text-fill-color:#15211d!important;border:1px solid #ccd6d2!important;border-radius:10px!important;padding:13px!important;margin:0!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg button{width:100%!important;margin:12px 0 0!important;border-radius:10px!important;padding:13px!important;background:#fff!important;color:#15211d!important;-webkit-text-fill-color:#15211d!important;border:1px solid #ccd6d2!important;box-shadow:none!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg :is(#pContinue,#pSave){background:#14795a!important;border-color:#14795a!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2l{background:none!important;border:0!important;color:#14795a!important;-webkit-text-fill-color:#14795a!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg [hidden]{display:none!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pBack{width:auto!important;margin:22px 0 0 0!important;float:right}
+</style>
+<script>
+(function(){
+ function rnd(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,function(x){return (x%36).toString(36)}).join('')}
+ function setup(o){
+  var q=function(i){return o.querySelector('#'+i)},box=q('profileBox'),s1=q('pStep1');
+  if(!box||!s1||box.classList.contains('reg'))return;
+  o.classList.add('arif2');box.classList.add('reg');
+  var u=q('pUser');if(u.previousElementSibling)u.previousElementSibling.classList.add('r2x');
+  if(!u.value)u.value='user_'+rnd(8);
+  var go=q('pContinue'),phone=q('pPhone'),country=q('pCountry');
+  [phone.previousElementSibling,phone,country.previousElementSibling,country].forEach(function(e){s1.insertBefore(e,go)});
+  go.textContent='ادامه به مرحله بعد ‹';
+  var h=document.createElement('div');h.className='r2h';box.insertBefore(h,s1);
+  var login=document.createElement('button');login.type='button';login.className='r2l';login.textContent='قبلاً ثبت‌نام کرده‌اید؟ ورود به حساب';login.onclick=function(){window.arifShowLogin()};s1.appendChild(login);
+  function head(){var two=s1.hidden;box.classList.toggle('two',two);
+   function dot(n,on,t){return '<span><i class="'+(on?'':'off')+'">'+n+'</i><em>مرحله '+(t?'۲':'۱')+':</em><b>'+(t?'تأیید و اتصال':'ثبت اطلاعات')+'</b></span>'}
+   h.innerHTML='<div class="st">'+dot(two?'✓':'۱',true,0)+'<u class="'+(two?'':'off')+'"></u>'+dot('۲',two,1)+'</div><h4>ثبت‌نام در همراه</h4><p>مرحله '+(two?'۲ از ۲ • تأیید و اتصال':'۱ از ۲ • اطلاعات فردی')+'</p>'+(two?'<p class="ex">جهت تکمیل ثبت‌نام، پیامک تأیید برای شماره شما ارسال خواهد شد.</p>':'')}
+  head();new MutationObserver(head).observe(s1,{attributes:true,attributeFilter:['hidden']});
+  o.addEventListener('click',function(e){if(e.target===go&&!/^[0-9۰-۹\s]{8,15}$/.test(phone.value.trim())){e.stopPropagation();alert('شماره تلفن را درست وارد کنید.')}},true);
+  var pw=q('pPasswordArea');
+  function fill(){if(!pw.hidden&&!q('pNewPassword').value){var v=rnd(28);q('pNewPassword').value=v;q('pRepeatPassword').value=v;q('pSave').textContent='تکمیل ثبت‌نام ✓'}}
+  new MutationObserver(fill).observe(pw,{attributes:true,attributeFilter:['hidden']});fill();
+ }
+ new MutationObserver(function(){var o=document.getElementById('profileOverlay');if(o)setup(o)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<!-- LOGIN_DESIGN -->
+<style>
+html body #profileOverlay#profileOverlay#profileOverlay.lg2{position:fixed!important;inset:0!important;background:#fff!important;display:block!important;overflow-y:auto!important;padding:0!important}
+html body #profileOverlay.lg2 .gx{display:none!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox{background:#fff!important;border:0!important;box-shadow:none!important;width:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:34px 20px 64px!important;box-sizing:border-box;direction:rtl;text-align:right;min-height:100%;display:flex;flex-direction:column}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox :is(h2,p,label,div){color:#1b2739!important;-webkit-text-fill-color:#1b2739!important;text-align:right}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox h2{font-size:25px!important;margin:12px 0 4px!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox .lg-logo{display:flex;align-items:center;gap:10px;font-size:28px;font-weight:900;color:#10407f!important;-webkit-text-fill-color:#10407f!important;margin-top:8px}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox label{display:block;font-weight:700;margin:14px 0 6px!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox input{width:100%!important;box-sizing:border-box;background:#f8fafc!important;color:#1b2739!important;-webkit-text-fill-color:#1b2739!important;border:1px solid #dbe1ea!important;border-radius:12px!important;padding:14px!important;margin:0!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox button{width:100%!important;flex:0 0 auto;margin:14px 0 0!important;padding:14px!important;border-radius:12px!important;background:#fff!important;border:1px solid #d5dbe5!important;box-shadow:none!important;color:#10407f!important;-webkit-text-fill-color:#10407f!important;font-weight:800;font-size:15px!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox :is(#loginSubmit,#loginGoogleOtpSubmit){background:#10407f!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox :is(#forgotPassword,.lg-back,.lg-guest){border:0!important;background:none!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox .lg-back{width:auto!important;align-self:flex-start;font-size:24px!important;margin:0!important;padding:4px!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox .lg-guest{margin-top:auto!important}
+html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox [hidden],html body #profileOverlay#profileOverlay#profileOverlay.lg2 #profileBox#profileBox .lg-hide{display:none!important}
+</style>
+<script>
+(function(){
+ var KEY='arifWasSignedIn';
+ function ok(){return localStorage.getItem('arifLoginVersion')==='4'&&!!localStorage.getItem('arifSessionToken')}
+ var tries=0,t=setInterval(function(){
+  if(ok()){localStorage.setItem(KEY,'1');return}
+  if(localStorage.getItem(KEY)&&window.arifShowLogin){if(!document.getElementById('loginIdentifier'))window.arifShowLogin();localStorage.removeItem(KEY)}
+ },600);
+ function setup(o){
+  var id=o.querySelector('#loginIdentifier'),box=o.querySelector('#profileBox');
+  if(!id||!box||o.querySelector('.lg-logo'))return;
+  o.classList.remove('arif2');o.classList.add('lg2');
+  function btn(c,h){var b=document.createElement('button');b.type='button';b.className=c;b.innerHTML=h;b.onclick=function(){o.remove()};return b}
+  var logo=document.createElement('div');logo.className='lg-logo';
+  logo.innerHTML='<svg width="52" height="52" viewBox="0 0 52 52" fill="none" stroke-width="6"><rect x="5" y="14" width="27" height="27" rx="9" stroke="#10407f"/><rect x="21" y="23" width="26" height="24" rx="9" stroke="#f28c18"/><path d="M13 14v-2a10 10 0 0 1 20 0v4" stroke="#10407f"/></svg><span>همراه</span>';
+  box.prepend(btn('lg-back','→'),logo);
+  box.querySelector('h2').textContent='ورود به همراه';
+  box.querySelector('h2+p').textContent='با شماره موبایل یا ایمیل خود وارد شوید';
+  id.previousElementSibling.textContent='شماره موبایل یا ایمیل';
+  id.placeholder='مثال: ۰۷۹۱۲۳۴۵۶۷ یا ایمیل';
+  var pw=box.querySelector('#loginPassword'),lab=pw.previousElementSibling,fg=box.querySelector('#forgotPassword');
+  [pw,lab].forEach(function(e){e.classList.add('lg-hide')});
+  box.appendChild(btn('lg-guest','← انصراف و مرور برنامه (ورود به عنوان مهمان)'));
+  o.addEventListener('click',function(e){
+   if(!e.target.closest('#loginSubmit'))return;
+   var v=id.value.trim().replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)});
+   if(/^07\d{8}$/.test(v))v='+93'+v.slice(1);else if(/^09\d{9}$/.test(v))v='+98'+v.slice(1);
+   id.value=v;
+   if(pw.classList.contains('lg-hide')){e.stopPropagation();e.preventDefault();if(!v){id.focus();return}[pw,lab].forEach(function(x){x.classList.remove('lg-hide')});pw.focus()}
+  },true);
+  var err=box.querySelector('#loginError');
+  new MutationObserver(function(){if(/cancel/i.test(err.textContent))err.textContent=''}).observe(err,{childList:true,characterData:true,subtree:true});
+ }
+ new MutationObserver(function(){var o=document.getElementById('profileOverlay');if(o)setup(o)}).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<!-- SMS_STEP_DESIGN -->
+<style>
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h{margin:18px 0 8px!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st{display:flex;justify-content:center;align-items:flex-start;gap:8px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st span{display:flex;flex-direction:column;align-items:center;width:104px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st i{display:grid;place-items:center;width:44px;height:44px;margin:0 0 6px;border-radius:50%;background:#196a50;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:18px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st i.off{background:#dfe6e3;color:#555!important;-webkit-text-fill-color:#555!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st em{font-style:normal;font-size:13px;color:#667!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st b{display:block;font-size:14px;margin:0}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st u{flex:1;margin:19px 0 0;height:6px;border-radius:4px;background:#196a50}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h .st u.off{background:#dfe6e3}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h h4{font-size:22px;margin:22px 0 6px;color:#15211d!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2h p{margin:4px 0;text-align:center;color:#56625e!important;-webkit-text-fill-color:#56625e!important;line-height:1.9}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg.two{padding-top:0!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg.two #pBack{float:none!important;display:block;order:-1;width:calc(100% + 36px)!important;margin:0 -18px!important;padding:40px 18px 14px!important;background:#fff!important;border:0!important;border-bottom:1px solid #e2e7e5!important;border-radius:0!important;text-align:right!important;font-size:17px!important;font-weight:800}
+html body #profileOverlay.arif2:has(#profileBox.two) .gx{display:none!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pSmsOtpArea label,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pOtpArea label{text-align:center}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg :is(#pSmsOtp,#pOtp){font-size:24px!important;text-align:center!important;letter-spacing:8px;direction:ltr}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pSave,html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg #pContinue{min-height:56px;font-size:17px!important}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2help{text-align:center;margin-top:22px;font-size:14px}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg .r2help a{color:#196a50!important;-webkit-text-fill-color:#196a50!important;text-decoration:underline}
+html body #profileOverlay#profileOverlay#profileOverlay #profileBox#profileBox.reg :is(#pSmsOtp,#pOtp):placeholder-shown{letter-spacing:0;font-size:16px!important}
+</style>
+<script>
+(function(){
+ new MutationObserver(function(){
+  var b=document.querySelector('#profileOverlay #profileBox.reg');if(!b||b.querySelector('.r2help'))return;
+  var d=document.createElement('div');d.className='r2help';d.innerHTML='نیاز به راهنمایی دارید؟ <a href="https://wa.me/989363587681">با پشتیبانی تماس بگیرید</a>';b.appendChild(d);
+  [].forEach.call(b.querySelectorAll('button,a'),function(x){if(/^[^ا-ی]*(پشتیبانی|جزئیات برنامه)/.test(x.textContent.trim()))[['margin','10px 0 0'],['height','54px'],['align-self','start'],['font-size','15px']].forEach(function(p){x.style.setProperty(p[0],p[1],'important')})});
+ }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+
+<!-- SETTINGS_DESIGN -->
+<style>
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c){background:#f7f9fa!important;direction:rtl;text-align:right;padding:18px 12px 100px!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) :is(.arifSettingsShell,.arifHero,.arifTileGrid){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;display:block!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) :is(.arifHeading,.arifSubtitle,b,small,label,.sub,.arifExtraTitle span,.arifAbout){color:#17212b!important;-webkit-text-fill-color:#17212b!important;text-align:right}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifHeading{font-size:23px!important;font-weight:900}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifSubtitle{font-size:13px!important;opacity:.7;margin-bottom:14px!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) :is(.arifTile,.arifExtra,.arifAccount){position:relative!important;background:#fff!important;border:1px solid #dde3e8!important;border-radius:16px!important;box-shadow:0 1px 4px #00000010!important;margin:0 0 11px!important;padding:12px!important;width:auto!important;height:auto!important;min-height:0!important;text-align:right}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile,html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifAccount{display:grid!important;grid-template-columns:48px 1fr auto!important;column-gap:12px;align-items:center}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>.arifIcon,html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifAvatar{grid-column:1;grid-row:1/3;width:46px!important;height:46px!important;margin:0!important;display:grid!important;place-items:center;background:#f0f4f6!important;border-radius:12px!important;font-size:24px!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>b{grid-column:2;grid-row:1;font-size:16px!important;margin:0!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>small{grid-column:2;grid-row:2;font-size:12px!important;opacity:.7;margin:0!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifAccountInfo{grid-column:2;grid-row:1/3}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifAccountInfo :is(b,small){display:block}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifEditBtn{grid-column:3;grid-row:1/3;width:auto!important;background:#fff!important;border:1.5px solid #14795a!important;border-radius:10px!important;padding:8px 14px!important;color:#14795a!important;-webkit-text-fill-color:#14795a!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>.arifToggle{position:absolute!important;top:0;left:0;right:0;height:72px!important;width:100%!important;margin:0!important;padding:0 16px!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:0!important;text-align:left!important;direction:rtl;display:flex!important;justify-content:flex-end;align-items:center}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>.arifToggle span{display:none}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>.arifToggle::after{content:attr(data-val) "   ‹";white-space:pre;font-size:14px;color:#3c4753;-webkit-text-fill-color:#3c4753}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTileContent,html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifExtraContent{grid-column:1/-1}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifExtraTitle{display:flex!important;justify-content:space-between;background:transparent!important;border:0!important;padding:6px 2px!important;font-weight:800}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) :is(.arifTileContent,.arifExtraContent) :is(button.arifAction,select){width:100%!important;background:#f5f7f9!important;border:1px solid #dde3e8!important;border-radius:10px!important;color:#17212b!important;-webkit-text-fill-color:#17212b!important;margin:8px 0 0!important;padding:11px!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .pf-foot{text-align:center;color:#8a949e;font-size:12px;margin:14px 0}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>.arifToggle{box-sizing:border-box!important;direction:ltr!important;justify-content:flex-start!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifTile>.arifToggle::after{content:"‹   " attr(data-val)!important}
+html body .app #fullSettings#fullSettings#fullSettings:not(#a):not(#b):not(#c) .arifExtraTitle{height:auto!important;min-height:0!important;margin:0!important;box-shadow:none!important}
+html body .app.app.app:has(#fullSettings:not(.hidden))>nav:not(#a):not(#b):not(#c) button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('fullSettings');if(!p)return;
+ function vals(){var l=document.getElementById('arifSettingsLanguage'),t=document.getElementById('arifTheme');
+  [].forEach.call(p.querySelectorAll('.arifTile>.arifToggle'),function(b){var v='';if(l&&b.parentElement.contains(l))v=l.options[l.selectedIndex]?l.options[l.selectedIndex].text:'';if(t&&b.parentElement.contains(t))v=t.value==='dark'?'تاریک':'روشن';b.setAttribute('data-val',v)})}
+ new MutationObserver(vals).observe(p,{attributes:true,attributeFilter:['class']});p.addEventListener('change',vals);vals();
+ var f=document.createElement('div');f.className='pf-foot';f.textContent='HAMRAH • مدیریت هوشمند و آسان';p.appendChild(f);
+})();
+</script>
+
+<script>
+(function(){
+ var p=document.getElementById('fullSettings');if(!p)return;
+ function fix(){[].forEach.call(p.querySelectorAll('.arifTile>.arifToggle'),function(b){
+  [['position','absolute'],['left','14px'],['right','auto'],['top','0'],['width','110px'],['min-width','0'],['max-width','110px'],['height','72px'],['margin','0'],['padding','0'],['transform','none'],['justify-content','flex-start'],['overflow','visible']].forEach(function(x){b.style.setProperty(x[0],x[1],'important')})});
+  var t=p.querySelector('.arifExtra');if(t){t.style.setProperty('padding','4px 12px','important')}}
+ new MutationObserver(fix).observe(p,{attributes:true,attributeFilter:['class']});fix();
+})();
+</script>
+
+<!-- COMPACT_SEARCH_AND_HIDE -->
+<style>
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeGlobalSearchFrame#homeGlobalSearchFrame{height:32px!important;min-height:0!important;max-height:32px!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #arifGlobalSearchInput#arifGlobalSearchInput{height:28px!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;font-size:12px!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #arifGlobalSearchVoice#arifGlobalSearchVoice{height:26px!important;min-height:0!important;padding:0!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeProfileHeader#homeProfileHeader{width:34px!important;height:34px!important;min-height:0!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeProfileFallback{font-size:19px!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeCitySelectorCard#homeCitySelectorCard{height:34px!important;min-height:0!important;font-size:10px!important;padding:0!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeCitySelectorCard *{font-size:10px!important;line-height:1.3!important;margin:0!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeCitySelectorCard svg{width:16px!important;height:16px!important}
+</style>
+<script>
+(function(){
+ function hide(){['homeSecondHandSafetyButton','homeQuickMenuMore','hamrahQuickArrow'].forEach(function(i){var e=document.getElementById(i);if(e&&e.style.display!=='none')e.style.setProperty('display','none','important')})}
+ var g=document.getElementById('homeQuickGrid');if(!g)return;hide();
+ new MutationObserver(hide).observe(g.parentElement,{childList:true});
+})();
+</script>
+<style>
+html body .app #home #homeQuickGrid #homeTopupHiddenCard#homeTopupHiddenCard span:not(#a):not(#b):not(#c){font-size:9px!important;white-space:nowrap!important;overflow:visible!important}
+html body .app #home #homeTopSearchRow#homeTopSearchRow.cmp:not(#a):not(#b) #homeProfileHeader#homeProfileHeader{min-width:34px!important;max-width:34px!important;border-radius:50%!important}
+</style>
+
+<!-- CONTACT_PICKER_AND_SMOOTH -->
+<style>
+body #waPick#waPick{position:fixed;inset:0;z-index:99999;background:#111827;color:#fff;overflow-y:auto;direction:rtl;padding:36px 0 60px;overscroll-behavior:contain}
+body #waPick#waPick header{display:flex;gap:14px;align-items:center;padding:8px 16px 14px;font-size:18px;font-weight:800;color:#fff!important}
+body #waPick#waPick button{width:100%;display:block;text-align:right;background:transparent!important;border:0!important;border-bottom:1px solid #273244!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:14px 18px!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-size:16px!important}
+body #waPick#waPick header button{width:auto;border:0!important;padding:4px!important;font-size:24px!important}
+body #waPick#waPick small{display:block;color:#9ca3af!important;-webkit-text-fill-color:#9ca3af!important}
+body #waPick#waPick p{text-align:center;color:#9ca3af;padding:20px}
+html body .app .page{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+html body *{-webkit-tap-highlight-color:transparent}
+html body .app #home button,html body .app>nav button{touch-action:manipulation}
+</style>
+<script>
+(function(){
+ window.arifPickContact=function(){
+  var w=document.createElement('div');w.id='waPick';w.innerHTML='<header><button type="button">→</button><span>مخاطبان همراه</span></header><p></p><div></div>';
+  document.body.appendChild(w);var msg=w.querySelector('p'),list=w.querySelector('div'),last=-1;
+  var t=setInterval(draw,700);function close(){clearInterval(t);w.remove()}
+  w.querySelector('button').onclick=close;
+  function draw(){
+   if(!w.isConnected){clearInterval(t);return}
+   var a=window.arifInboxMatchedContacts||[],st=document.getElementById('arifInboxStatus');
+   msg.textContent=a.length?'':((st&&st.textContent)||'مخاطبی پیدا نشد.');
+   if(a.length===last)return;last=a.length;list.innerHTML='';
+   a.forEach(function(u){var name=u.local_name||u.name||u.phone||'کاربر همراه',b=document.createElement('button'),n=document.createElement('span'),sm=document.createElement('small');
+    b.type='button';n.textContent=name;sm.textContent=u.phone||'عضو همراه';b.appendChild(n);b.appendChild(sm);
+    b.onclick=function(){b.disabled=true;window.arifStartChat(u,name).then(close).catch(function(e){b.disabled=false;alert(e.message)})};list.appendChild(b)});
+  }
+  window.connectArifContacts&&window.connectArifContacts();draw();
+ };
+ var f=document.querySelector('#arifInboxPage .wa-fab');if(f)f.onclick=window.arifPickContact;
+})();
+</script>
+
+<!-- PRODUCT_DESIGN -->
+<style>
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c){background:#fff!important;direction:rtl;text-align:right;padding:0 0 150px!important;margin:0!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetail{background:#fff!important;border:0!important;padding:0 12px!important;margin:0!important;box-shadow:none!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetail>button{display:none!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent :is(h3,h4,p,div,b,span,small){color:#16201d!important;-webkit-text-fill-color:#16201d!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-top{display:flex;align-items:center;gap:12px;padding:36px 0 12px;font-size:19px;font-weight:800}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-top span{flex:1;text-align:right}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-top button{background:none!important;border:0!important;width:auto!important;font-size:24px!important;color:#16201d!important;-webkit-text-fill-color:#16201d!important;margin:0!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent [data-hamrah-gallery-main]{width:100%!important;height:270px!important;object-fit:contain;background:#f6f6f4!important;border:1px solid #e3e7e5!important;border-radius:16px!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent [data-hamrah-gallery-thumb]{background:#fff!important;border:1px solid #dde3e0!important;border-radius:10px!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent h3{font-size:19px!important;margin:14px 0 8px!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-chips{display:flex;gap:8px;flex-wrap:wrap}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-chips span{background:#f1f4f6;border-radius:8px;padding:5px 10px;font-size:13px}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-chips span.ok{background:#e4f6ea;color:#146c43!important;-webkit-text-fill-color:#146c43!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-price{margin:12px 0;font-size:20px;font-weight:900}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-price *{background-color:transparent}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-price [style*="background"]{color:#fff!important;-webkit-text-fill-color:#fff!important;background:#e53935!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-card{background:#f3f6fa!important;border-radius:14px;padding:12px;margin:0 0 12px}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent h4{font-size:16px!important;margin:6px 0 10px!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-row{margin:8px 0;font-size:14px}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-call{border:1.5px solid #196a50;border-radius:10px;padding:9px;text-align:center;font-weight:800;background:#fff!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent a{color:#196a50!important;-webkit-text-fill-color:#196a50!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-desc{line-height:2;font-size:14px}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-bar{position:fixed;bottom:0;left:0;right:0;z-index:999;display:flex;gap:10px;background:#fff!important;border-top:1px solid #e3e7e5;padding:10px 12px 54px}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-add{flex:1;background:#196a50!important;border:0!important;border-radius:10px!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:800;margin:0!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-qty{display:flex;align-items:center;border:1px solid #d5dbd8;border-radius:10px;direction:ltr}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-qty button{width:38px!important;background:none!important;border:0!important;font-size:22px!important;color:#16201d!important;-webkit-text-fill-color:#16201d!important;margin:0!important;padding:8px 0!important}
+html body .app.app.app:has(#onlineShopProductPage:not(.hidden))>nav:not(#a):not(#b):not(#c){display:none!important}
+</style>
+
+<!-- CART_LIGHT -->
+<style>
+html body :is(section,div):has(>#hamrahOnlineShopCartPanel):not(#a):not(#b):not(#c):not(#d){background:#f5f7f7!important;color:#16201d!important}
+html body :is(section,div):has(>#hamrahOnlineShopCartPanel):not(#a):not(#b):not(#c):not(#d)>*:not(#hamrahOnlineShopCartPanel){background:#fff!important;color:#16201d!important;-webkit-text-fill-color:#16201d!important}
+html body :is(section,div):has(>#hamrahOnlineShopCartPanel):not(#a):not(#b):not(#c):not(#d)>:first-child:not(#hamrahOnlineShopCartPanel){padding-top:36px!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c){background:#fff!important;border:1px solid #dfe5e2!important;box-shadow:none!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c) :is(h3,h4,p,div,span,b,strong,small,label){color:#16201d!important;-webkit-text-fill-color:#16201d!important;background-color:transparent!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c) :is(input,textarea){background:#f8faf9!important;color:#16201d!important;-webkit-text-fill-color:#16201d!important;border:1px solid #cfd8d4!important;box-sizing:border-box}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c) :is(input,textarea)::placeholder{color:#7b8783!important;-webkit-text-fill-color:#7b8783!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c) button{background:#fff!important;border:1.5px solid #196a50!important;color:#196a50!important;-webkit-text-fill-color:#196a50!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c) #hamrahSubmitShopOrder{background:#196a50!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .app.app.app:has(#hamrahOnlineShopCartPanel:not([hidden]))>nav button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent :has(>[data-hamrah-gallery-main]),html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent :has(>*>[data-hamrah-gallery-main]){background:#fff!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;height:auto!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent [data-hamrah-gallery-main]{margin:0 0 8px!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-top{background:#fff!important}
+html body .app #onlineShopProductPage#onlineShopProductPage#onlineShopProductPage:not(#a):not(#b):not(#c) #onlineShopProductDetailContent .pd-top .pd-cart{font-size:15px!important;font-weight:800!important;border:2px solid #196a50!important;border-radius:12px!important;padding:8px 14px!important;color:#196a50!important;-webkit-text-fill-color:#196a50!important;background:#e8f5ee!important}
+html body .app #onlineShopProductPage#onlineShopProductPage:not(#a) :is(div){}
+</style>
+<style>
+html body :is(section,div):has(>#hamrahOnlineShopCartPanel):not(#a):not(#b):not(#c):not(#d)>*:not(#hamrahOnlineShopCartPanel) button:not(#a):not(#b):not(#c):not(#d){background:#fff!important;border:1.5px solid #196a50!important;color:#196a50!important;-webkit-text-fill-color:#196a50!important}
+</style>
+
+<!-- CART_STEPS -->
+<style>
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d).pc-empty>:not(h3):not(#hamrahCartItems),html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d).pc-closed>:not(h3):not(#hamrahCartItems):not(.pc-hint){display:none!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) .pc-hint{text-align:center;padding:14px}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d).pc-open .pc-hint,html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d).pc-empty .pc-hint{display:none!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d).pc-closed #hamrahCartItems>*{cursor:pointer}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) *{font-weight:700!important;opacity:1}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) :is(h3,h4){font-weight:900!important;font-size:20px!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) :is(div,span,p){font-size:16px}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) :is(input,textarea){font-size:16px!important;border:1.5px solid #8b9a94!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) :is(input,textarea)::placeholder{color:#3f4b47!important;-webkit-text-fill-color:#3f4b47!important}
+html body .app.app.app.app:has(#hamrahOnlineShopCartPanel:not([hidden])):not(:has(.hidden #hamrahOnlineShopCartPanel))>nav:not(#a):not(#b):not(#c):not(#d){display:none!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('hamrahOnlineShopCartPanel'),items=document.getElementById('hamrahCartItems');if(!p||!items)return;
+ var open=false,hint=document.createElement('div');hint.className='pc-hint';hint.textContent='برای ثبت سفارش، روی محصول بزنید.';items.after(hint);
+ function sync(){var empty=!items.querySelector('button');if(empty)open=false;p.classList.toggle('pc-empty',empty);p.classList.toggle('pc-closed',!empty&&!open);p.classList.toggle('pc-open',!empty&&open)}
+ items.addEventListener('click',function(e){if(!e.target.closest('button')&&e.target!==items){open=true;sync()}});
+ new MutationObserver(sync).observe(items,{childList:true,subtree:true});
+ new MutationObserver(function(){if(p.hidden){open=false;sync()}}).observe(p,{attributes:true,attributeFilter:['hidden']});
+ sync();
+})();
+</script>
+
+<!-- CART_REGISTER_BUTTON -->
+<style>
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel:not(#a):not(#b):not(#c):not(#d) button.pc-go{margin-right:auto!important;margin-left:0!important;width:auto!important;min-width:84px;background:#196a50!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('hamrahOnlineShopCartPanel'),items=document.getElementById('hamrahCartItems');if(!p||!items)return;
+ var h=p.querySelector('.pc-hint');if(h)h.textContent='برای ثبت سفارش، دکمه «ثبت» را بزنید.';
+ function add(){
+  [].forEach.call(items.querySelectorAll('button'),function(d){
+   if(d.textContent.trim()!=='حذف'||d.parentElement.querySelector('.pc-go'))return;
+   var row=d.parentElement,b=document.createElement('button');b.type='button';b.className='pc-go';b.textContent='ثبت';
+   b.setAttribute('style','padding:8px 18px;border-radius:12px');
+   row.style.display='flex';row.style.alignItems='center';row.style.gap='8px';row.style.width='100%';row.appendChild(b);
+   b.onclick=function(e){
+    e.stopPropagation();
+    if(!localStorage.getItem('arifSessionToken')){window.arifShowAuth&&window.arifShowAuth();return}
+    p.classList.remove('pc-closed');items.click();
+    var t=p.querySelector('#hamrahOrderCustomerName');
+    row.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    if(t)setTimeout(function(){t.scrollIntoView({behavior:'smooth',block:'center'})},100);
+   };
+  });
+ }
+ new MutationObserver(add).observe(items,{childList:true,subtree:true});add();
+})();
+</script>
+
+<!-- CART_ORDER_STATUS -->
+<style>
+html body #hamrahOnlineShopCartPanel #pcOrders#pcOrders:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g){display:block!important}
+html body #hamrahOnlineShopCartPanel #pcOrders .po{border:1.5px solid #cfdcd6;border-radius:14px;padding:12px;margin-top:12px}
+html body #hamrahOnlineShopCartPanel #pcOrders .st{display:flex;gap:6px;margin-top:10px}
+html body #hamrahOnlineShopCartPanel #pcOrders .st span{flex:1;text-align:center;border-radius:10px;padding:8px 4px;background:#eef1f0!important;font-size:13px!important}
+html body #hamrahOnlineShopCartPanel #pcOrders .st span.on{background:#196a50!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+</style>
+<script>
+(function(){
+ var p=document.getElementById('hamrahOnlineShopCartPanel');if(!p)return;
+ var box=document.createElement('div');box.id='pcOrders';p.appendChild(box);
+ var busy=false;
+ function el(t,c,x){var e=document.createElement(t);e.className=c||'';if(x)e.textContent=x;return e}
+ function draw(list){
+  box.textContent='';
+  list.forEach(function(o){
+   var done=['accepted','preparing','shipped'].indexOf(o.status)>-1;
+   var c=el('div','po');
+   c.appendChild(el('div','','سفارش '+(o.id||'')+' — '+Number(o.total||0).toLocaleString('fa-IR')+' '+(o.currency==='AFN'||!o.currency?'افغانی':o.currency)));
+   var st=el('div','st');
+   st.appendChild(el('span','on','✓ ثبت شد'));
+   st.appendChild(el('span',done?'':'on','⏳ در انتظار تأیید'));
+   st.appendChild(el('span',done?'on':'',o.status==='shipped'?'ارسال شد':o.status==='preparing'?'در حال آماده‌سازی':'تأیید فروشگاه'));
+   c.appendChild(st);box.appendChild(c);
+  });
+ }
+ function load(){
+  var token=localStorage.getItem('arifSessionToken');
+  if(busy||!token||!p.offsetParent)return;
+  busy=true;
+  fetch('https://arif-app-backend-1.onrender.com/api/online-shop/orders/mine',{headers:{Authorization:'Bearer '+token},cache:'no-store'})
+   .then(function(r){return r.json()})
+   .then(function(d){if(d&&d.success&&Array.isArray(d.orders))draw(d.orders.filter(function(o){return ['delivered','cancelled'].indexOf(o.status)<0}))})
+   .catch(function(){})
+   .then(function(){busy=false});
+ }
+ var st=document.getElementById('hamrahCartStatus');
+ if(st)new MutationObserver(function(){if(st.textContent.indexOf('با موفقیت ثبت شد')>-1)setTimeout(load,500)}).observe(st,{childList:true,subtree:true,characterData:true});
+ new MutationObserver(load).observe(p,{attributes:true,attributeFilter:['hidden','class']});
+ setInterval(load,10000);load();
+})();
+</script>
+<style>
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel #pcOrders#pcOrders .st span:not(#a):not(#b):not(#c):not(#d):not(#e){background:#eef1f0!important}
+html body #hamrahOnlineShopCartPanel#hamrahOnlineShopCartPanel #pcOrders#pcOrders .st span.on:not(#a):not(#b):not(#c):not(#d):not(#e){background:#196a50!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+</style>
+
+<!-- AD_ATTRIBUTES -->
+<style>
+html body .app #marketFormPage#marketFormPage#marketFormPage .wz-chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+html body .app #marketFormPage#marketFormPage#marketFormPage .wz-chips button{width:auto!important;margin:0!important;padding:8px 14px!important;border-radius:22px!important;display:flex;align-items:center;gap:6px;font-size:15px!important}
+html body .app #marketFormPage#marketFormPage#marketFormPage .wz-chips button.on{border:2.5px solid #16984a!important;background:#eefaf2!important}
+.wz-chips i{width:18px;height:18px;border-radius:50%;border:1px solid #999;display:inline-block}
+</style>
+<script>
+(function(){
+ var d=document.getElementById('marketDescription'),f=document.getElementById('marketForm');if(!d||!f)return;
+ var pick={},wrap=document.createElement('div');
+ function group(key,title,items){var l=document.createElement('label');l.textContent=title;var g=document.createElement('div');g.className='wz-chips';
+  items.forEach(function(x){var b=document.createElement('button');b.type='button';if(x[1]){var i=document.createElement('i');i.style.background=x[1];b.appendChild(i)}b.appendChild(document.createTextNode(x[0]));
+   b.onclick=function(){pick[key]=pick[key]===x[0]?'':x[0];[].forEach.call(g.children,function(c){c.classList.toggle('on',c===b&&!!pick[key])})};g.appendChild(b)});
+  wrap.appendChild(l);wrap.appendChild(g)}
+ group('وضعیت','وضعیت کالا',[['نو'],['در حد نو'],['کارکرده'],['نیاز به تعمیر']]);
+ group('رنگ','رنگ',[['سیاه','#111'],['سفید','#fff'],['خاکستری','#9aa0a6'],['سرخ','#d32f2f'],['آبی','#1e63d6'],['سبز','#2e9e55'],['زرد','#f6c516'],['قهوه‌ای','#7a4a2b'],['طلایی','#c9a227'],['نقره‌ای','#c7ccd1']]);
+ d.parentElement.insertBefore(wrap,d.parentElement.firstChild);
+ f.addEventListener('click',function(e){
+  if(!e.target.closest('button[onclick="saveMarketAd()"]'))return;
+  var text=d.value.replace(/^(وضعیت|رنگ): .*\n?/gm,'').trim();
+  var extra=['وضعیت','رنگ'].filter(function(k){return pick[k]}).map(function(k){return k+': '+pick[k]});
+  d.value=extra.concat(text?[text]:[]).join('\n');
+ },true);
+ var p=document.getElementById('marketFormPage'),hidden=true;
+ new MutationObserver(function(){var h=p.classList.contains('hidden');if(hidden&&!h){pick={};[].forEach.call(wrap.querySelectorAll('.on'),function(c){c.classList.remove('on')})}hidden=h}).observe(p,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
+<!-- CALL_DESIGN -->
+<style>
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div{background:radial-gradient(circle at 15% 25%,#3a2f22 0,transparent 35%),radial-gradient(circle at 80% 85%,#1d4a50 0,transparent 55%),#0a1a22!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div>div:first-child{position:static!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallAvatarFrame{position:absolute!important;top:13%!important;left:50%!important;transform:translateX(-50%)!important;width:150px!important;height:150px!important;margin:0!important;border-radius:50%!important;border:8px solid #ffffff33!important;background:#1e3b42!important;display:grid!important;place-items:center;font-size:60px!important;box-shadow:0 0 0 22px #4fd1c533,0 0 0 24px #4fd1c566,0 0 0 48px #4fd1c51f,0 0 0 74px #4fd1c50d!important;overflow:visible!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallAvatarFrame:not(:has(img:not([hidden])))::after{content:"👤"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallAvatar:not([hidden]){width:100%!important;height:100%!important;object-fit:cover;border-radius:50%!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallName{top:42%!important;font-size:30px!important;font-weight:800!important;direction:auto}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallStatus{top:calc(42% + 56px)!important;font-size:16px!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div::after{content:"";position:absolute;left:8px;right:8px;top:54.5%;height:64px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20360%2090%27%20fill%3D%27%235fe0cf%27%20fill-opacity%3D%27.22%27%20stroke%3D%27%237ff0df%27%20stroke-width%3D%271.5%27%3E%3Cpath%20d%3D%27M0%2045C60%2045%2075%2030%20100%2030s30%2015%2045%2015%2020-35%2035-35%2020%2035%2035%2035%2025-18%2045-18%2040%2018%20100%2018C300%2045%20285%2063%20260%2063s-30-18-45-18-20%2035-35%2035-20-35-35-35-25%2015-45%2015-40-15-100-15z%27/%3E%3C/svg%3E") center/100% 100% no-repeat;filter:drop-shadow(0 0 8px #4fd1c5);pointer-events:none}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call .ct{position:absolute;top:calc(42% + 90px);left:0;right:0;text-align:center;color:#7ff0df;font-size:22px;font-weight:800;z-index:8}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c){position:absolute!important;left:14px!important;right:14px!important;bottom:56px!important;top:auto!important;width:auto!important;height:auto!important;display:flex!important;flex-wrap:wrap!important;justify-content:space-around!important;align-items:flex-start!important;gap:14px 4px!important;padding:22px 8px 14px!important;background:#ffffff14!important;border:1px solid #ffffff26!important;border-radius:28px!important;direction:rtl;z-index:9}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c)>button:not(#a):not(#b){position:static!important;width:74px!important;height:auto!important;min-height:0!important;flex:0 0 74px!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;font-size:0!important;display:flex;flex-direction:column;align-items:center;gap:8px;color:#dbe7ea!important;opacity:1!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c)>button::before{content:"";width:62px;height:62px;border-radius:50%;border:1px solid #ffffff33;background:#ffffff1f center/28px no-repeat}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c)>button::after{font-size:13px}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallMute::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M12%2015a3%203%200%20003-3V6a3%203%200%2000-6%200v6a3%203%200%20003%203zm6-3a6%206%200%2001-12%200H4a8%208%200%20007%207.9V22h2v-2.1A8%208%200%200020%2012z%27/%3E%3C/svg%3E")!important}html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallMute::after{content:"بی‌صدا"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallCamera::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M3%207a2%202%200%20012-2h9a2%202%200%20012%202v10a2%202%200%2001-2%202H5a2%202%200%2001-2-2zm14%203l5-3v10l-5-3z%27/%3E%3C/svg%3E")!important}html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallCamera::after{content:"ویدئو"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallCamera:disabled{opacity:.45!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallSpeaker::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M3%209h4l6-5v16l-6-5H3zm13-1.5v2a3%203%200%20010%205v2a5%205%200%20000-9zm0-4v2a8.5%208.5%200%20010%2013v2a10.5%2010.5%200%20000-17z%27/%3E%3C/svg%3E")!important}html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallSpeaker::after{content:"بلندگو"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallMore::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Ccircle%20cx%3D%275%27%20cy%3D%2712%27%20r%3D%272.3%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%272.3%27/%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%2712%27%20r%3D%272.3%27/%3E%3C/svg%3E")!important}html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallMore::after{content:"بیشتر"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallMute.is-active::before,html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallSpeaker.is-active::before{background-color:#ffffff66!important;border:2px solid #fff!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallShare{display:none!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallEnd{order:9;flex:0 0 100%!important;width:100%!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallEnd::before,html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallReject::before{width:70px!important;height:70px!important;background-color:#ff4038!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M12%209c-4%200-7.6%201.3-10%203.6-.5.5-.5%201.3%200%201.8l2%202c.5.5%201.2.5%201.7.1l2.6-2a1%201%200%2000.4-.9v-2.1a13%2013%200%20016.6%200v2.1c0%20.4.1.7.4.9l2.6%202c.5.4%201.2.4%201.7-.1l2-2c.5-.5.5-1.3%200-1.8C19.600%2010.3%2016%209%2012%209z%27/%3E%3C/svg%3E")!important;border:0!important;box-shadow:0 0 22px #ff403888}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallEnd::after{content:"پایان"}html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallReject::after{content:"رد تماس"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallAnswer::before{width:70px!important;height:70px!important;background-color:#1fb866!important;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M12%209c-4%200-7.6%201.3-10%203.6-.5.5-.5%201.3%200%201.8l2%202c.5.5%201.2.5%201.7.1l2.6-2a1%201%200%2000.4-.9v-2.1a13%2013%200%20016.6%200v2.1c0%20.4.1.7.4.9l2.6%202c.5.4%201.2.4%201.7-.1l2-2c.5-.5.5-1.3%200-1.8C19.600%2010.3%2016%209%2012%209z%27/%3E%3C/svg%3E")!important;transform:rotate(-135deg)}html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallAnswer::after{content:"پاسخ"}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call.arif-call-incoming>div #arifCallEnd,html body #arifCallOverlay#arifCallOverlay.arif-audio-call.arif-call-incoming>div #arifCallMute,html body #arifCallOverlay#arifCallOverlay.arif-audio-call.arif-call-incoming>div #arifCallCamera,html body #arifCallOverlay#arifCallOverlay.arif-audio-call.arif-call-incoming>div #arifCallMore,html body #arifCallOverlay#arifCallOverlay.arif-audio-call.arif-call-incoming>div #arifCallSpeaker{display:none!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c)>button:not(#d):not(#e)::before{flex:0 0 62px!important;width:62px!important;height:62px!important;min-height:62px!important;background-repeat:no-repeat!important;background-position:center!important;background-size:28px!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c)>button#arifCallEnd:not(#e){flex:0 0 100%!important;width:100%!important;order:9}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallStatus::before,html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallStatus::after,html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallName::after{display:none!important}
+html body #arifCallOverlay#arifCallOverlay .ct{z-index:20;background:#0a1a22aa}
+</style>
+<script>
+(function(){
+ var start=0,timer=null;
+ function fa(n){return String(n).padStart(2,'0').replace(/\d/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'[d]})}
+ function sync(){
+  var o=document.getElementById('arifCallOverlay');if(!o)return;
+  var shown=getComputedStyle(o).display!=='none',st=document.getElementById('arifCallStatus'),t=o.querySelector('.ct');
+  var pn=document.getElementById('arifCallEnd');if(shown&&pn){pn=pn.parentElement;[['height','auto'],['max-height','none'],['min-height','0'],['overflow','visible'],['top','auto'],['bottom','46px']].forEach(function(x){if(pn.style.getPropertyValue(x[0])!==x[1])pn.style.setProperty(x[0],x[1],'important')})}
+  if(!shown){clearInterval(timer);timer=null;start=0;if(t)t.remove();return}
+  if(!start&&st&&/تماس برقرار/.test(st.textContent)){
+   start=Date.now();t=document.createElement('span');t.className='ct';o.firstElementChild.nextElementSibling;(o.querySelector('#arifCallName').parentElement).appendChild(t);
+   var tick=function(){var s=Math.floor((Date.now()-start)/1000);t.textContent='⏱ '+fa(Math.floor(s/60))+':'+fa(s%60)};tick();timer=setInterval(tick,1000);
+  }
+ }
+ var seen=null;
+ new MutationObserver(function(){var o=document.getElementById('arifCallOverlay');if(o&&o!==seen){seen=o;new MutationObserver(sync).observe(o,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','class']});sync()}}).observe(document.body,{childList:true,subtree:false});
+})();
+</script>
+
+<style>
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c):not(#d){display:grid!important;grid-template-columns:repeat(4,1fr)!important;grid-auto-rows:auto!important;justify-items:center!important;height:auto!important;min-height:0!important;max-height:none!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c):not(#d)>button:not(#e):not(#f){grid-row:auto!important;grid-column:auto!important;order:0}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c):not(#d)>button#arifCallEnd:not(#e):not(#f){grid-column:1/-1!important;order:9!important;width:90px!important;justify-self:center!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c):not(#d)>#arifCallMoreMenu{grid-column:1/-1}
+</style>
+<style>
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div #arifCallAvatarFrame#arifCallAvatarFrame{left:0!important;right:0!important;margin:0 auto!important;transform:none!important;box-sizing:border-box!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div::after{top:57%!important}
+html body #arifCallOverlay#arifCallOverlay.arif-audio-call>div div:has(>#arifCallEnd):not(#a):not(#b):not(#c):not(#d):not(#e){padding-bottom:36px!important;box-sizing:border-box!important}
+</style>
+
+<!-- SHOP_HOME_DESIGN -->
+<style>
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopPurchaseBanner{display:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopSearch{border-radius:28px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds *{box-sizing:border-box}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .tabs{display:flex;gap:8px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .tabs button{flex:0 0 auto;width:auto!important;margin:0!important;background:none!important;border:0!important;border-radius:20px!important;padding:6px 14px!important;color:#1c2522!important;-webkit-text-fill-color:#1c2522!important;font-size:14px!important;box-shadow:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .tabs button.on{background:#16a673!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .hero{margin:0 12px;border-radius:14px;padding:20px 16px;min-height:170px;background:linear-gradient(110deg,#20b886,#0b7a55)!important;display:flex;align-items:center;justify-content:space-between;gap:8px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .hero *{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .hero b{display:block;font-size:22px;line-height:1.6}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .hero button{width:auto!important;background:#fff!important;border:0!important;border-radius:9px!important;padding:8px 14px!important;margin:12px 0 0!important;color:#0b7a55!important;-webkit-text-fill-color:#0b7a55!important;font-weight:800}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .hero i{font-style:normal;font-size:52px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .cats{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-radius:18px 18px 0 0;padding:16px 4px 12px;margin-top:14px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .cats button{background:none!important;border:0!important;box-shadow:none!important;margin:0!important;padding:0!important;font-size:11px!important;color:#1c2522!important;-webkit-text-fill-color:#1c2522!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .cats i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:50%;background:#16a673;font-style:normal;font-size:26px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .deals{background:#16a673!important;padding:12px 0}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .deals header{display:flex;justify-content:space-between;align-items:center;padding:0 12px 10px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .deals header *{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important;border:0!important;width:auto!important;margin:0!important;box-shadow:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .deals header b{font-size:21px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .row{display:flex;gap:3px;overflow-x:auto;padding:0 3px;scrollbar-width:none}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .row article{flex:0 0 134px!important;width:134px!important;margin:0!important;border-radius:8px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .row article:first-child{border-radius:8px 14px 14px 8px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds article{background:#fff!important;border:0!important;padding:6px!important;overflow:hidden;text-align:right}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds article>:first-child{width:100%!important;height:120px!important;object-fit:contain}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds article *{color:#1c2522!important;-webkit-text-fill-color:#1c2522!important;font-size:12px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds article [style*="background"]:not(:first-child){background:#16a673!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-radius:12px!important;padding:2px 6px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds .none{text-align:center;padding:14px;color:#667}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid{margin-top:12px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #onlineShopProductsGrid article.ds-hide{display:none!important}
+</style>
+<script>
+(function(){
+ var grid=document.getElementById('onlineShopProductsGrid');if(!grid)return;
+ var F={all:null,off:/تخفیف/,cloth:/پوشاک|کفش|لباس|پیراهن|بوت/,digital:/دیجیتال|موبایل|گوشی|لپ|هدفون|ساعت|کمپیوتر/,home:/خانه|یخچال|لباسشویی|آشپز|فرش/,market:/سوپر|خوراک|غذا|میوه|روغن|برنج/},cur='all';
+ var ds=document.createElement('div');ds.id='ds';
+ function b(f,h,c){return '<button type="button" data-f="'+f+'" class="'+(c||'')+'">'+h+'</button>'}
+ ds.innerHTML='<div class="tabs">'+b('all','همه','on')+b('cloth','پوشاک')+b('digital','کالای دیجیتال')+b('market','سوپرمارکت')+b('off','تخفیف‌ها')+'</div>'
+  +'<div class="hero"><div><b>تخفیف‌های<br>هفتگی فروشگاه</b><span class="sub">محصولات فروشگاه‌ها را ببینید</span><br><button type="button" data-f="off">خرید و مشاهده ←</button></div><div class="pics"></div></div>'
+  +'<div class="cats">'+b('market','<i>🧺</i>سوپرمارکت')+b('cloth','<i>👕</i>پوشاک و کفش')+b('digital','<i>💻</i>لوازم دیجیتال')+b('home','<i>🧊</i>لوازم خانه')+b('off','<i>🏷️</i>تخفیف ویژه')+'</div>'
+  +'<div class="deals"><header><b>٪ شگفت‌انگیز</b><button type="button" data-f="off">مشاهده همه ‹</button></header><div class="row"></div></div><p class="none" hidden>محصولی در این بخش پیدا نشد.</p>';
+ grid.parentElement.insertBefore(ds,grid);
+ var deals=ds.querySelector('.deals'),row=ds.querySelector('.row'),none=ds.querySelector('.none');
+ function filter(){var n=0;grid.querySelectorAll('article[data-online-product-id]').forEach(function(a){var ok=!F[cur]||F[cur].test(a.textContent);a.classList.toggle('ds-hide',!ok);if(ok)n++});none.hidden=cur==='all'||n>0}
+ function build(){
+  row.innerHTML='';var max=0;
+  grid.querySelectorAll('article[data-online-product-id]').forEach(function(a){
+   if(!/تخفیف/.test(a.textContent))return;
+   var c=a.cloneNode(true),id=a.getAttribute('data-online-product-id');c.removeAttribute('data-online-product-id');c.classList.remove('ds-hide');
+   c.onclick=function(){window.hamrahOpenOnlineProduct(id)};row.appendChild(c);
+   var m=a.textContent.replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).match(/(\d+)\s*[%٪]|[%٪]\s*(\d+)/);if(m)max=Math.max(max,+(m[1]||m[2]));
+  });
+  var pics=ds.querySelector('.pics'),all=[].slice.call(grid.querySelectorAll('article[data-online-product-id]'));
+  all.sort(function(x,y){return /تخفیف/.test(y.textContent)-/تخفیف/.test(x.textContent)});
+  pics.innerHTML='';all.forEach(function(a){var im=a.querySelector('img');if(!im||pics.children.length>=3)return;var i=document.createElement('img');i.src=im.getAttribute('src');i.alt='';var id=a.getAttribute('data-online-product-id');i.onclick=function(){window.hamrahOpenOnlineProduct(id)};pics.appendChild(i)});
+  pics.dataset.n=pics.children.length;
+  deals.hidden=!row.children.length;
+  ds.querySelector('.sub').textContent=max?'تخفیف تا '+max.toLocaleString('fa-IR')+'٪':'محصولات فروشگاه‌ها را ببینید';
+  filter();
+ }
+ ds.addEventListener('click',function(e){var x=e.target.closest('[data-f]');if(!x)return;cur=x.dataset.f;
+  ds.querySelectorAll('.tabs button').forEach(function(t){t.classList.toggle('on',t.dataset.f===cur)});filter();
+  if(!x.closest('.tabs'))grid.scrollIntoView({behavior:'smooth',block:'start'});});
+ new MutationObserver(build).observe(grid,{childList:true,subtree:true});build();
+})();
+</script>
+
+<style>
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .deals header{background:transparent!important;border:0!important;box-shadow:none!important;position:static!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .hero b{font-size:19px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .hero i{font-size:34px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .hero button{white-space:nowrap}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds article>:first-child{display:grid;place-items:center;background:#f5f6f4!important}
+</style>
+
+<style>
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .hero{position:relative;min-height:190px!important;border:0!important;box-shadow:none!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .hero>div:first-child{flex:0 0 52%}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .hero .pics{flex:1;display:flex;justify-content:center;align-items:center;min-width:0;height:150px}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .pics img{width:88px;height:120px;object-fit:cover;border-radius:12px;border:2px solid #fff;margin-inline-start:-34px;box-shadow:0 6px 14px #0005;background:#fff}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .pics img:first-child{margin:0;z-index:2;transform:scale(1.08)}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .pics[data-n="1"] img{width:130px;height:150px;object-fit:contain}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .cats i{font-size:0!important;background-color:#16a673!important;background-repeat:no-repeat!important;background-position:center!important;background-size:30px!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .cats [data-f=market] i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M3%2010h18l-2%2010H5zM8%2010l3-6h2l3%206h-2l-2-4-2%204z%27/%3E%3C/svg%3E")!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .cats [data-f=cloth] i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M8%203l-6%204%202%204%203-1v11h10V10l3%201%202-4-6-4c-1%203-7%203-8%200z%27/%3E%3C/svg%3E")!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .cats [data-f=digital] i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M4%205h14v3h-2V7H6v8h6v2H2v-2h2zm10%205h7v11h-7zm2%202v6h3v-6z%27/%3E%3C/svg%3E")!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .cats [data-f=home] i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M6%202h12v20H6zm2%202v5h8V4zm0%207v9h8v-9zm1-5h2v2H9zm0%207h2v4H9z%27/%3E%3C/svg%3E")!important}
+html body .app #onlineShopPage#onlineShopPage#onlineShopPage:not(#a):not(#b):not(#c):not(#d) #ds#ds .cats [data-f=off] i{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20fill-rule%3D%27evenodd%27%20d%3D%27M12%201l3%203h4v4l3%204-3%204v4h-4l-3%203-3-3H5v-4l-3-4%203-4V4h4zM8%207.500a1.500%201.500%200%20100%203%201.500%201.500%200%20000-3zm8%206a1.500%201.500%200%20100%203%201.500%201.500%200%20000-3zm-1-6l-7%208%201.500%201%207-8z%27/%3E%3C/svg%3E")!important}
+</style>
+
+<!-- CHAT_DESIGN_V2 -->
+<style>
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(.hidden){background:#0b1114 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20fill%3D%27none%27%20stroke%3D%27%23ffffff%27%20stroke-opacity%3D%27.085%27%20stroke-width%3D%271.6%27%3E%3Cg%20transform%3D%27translate%2818%2019%29%20rotate%28-27%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-10%2010L8-8l4%204L-6%2014h-4z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2862%2017%29%20rotate%28-29%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-12-8h24v15h-13l-6%206v-6h-5z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2895%2021%29%20rotate%2830%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28135%2018%29%20rotate%2826%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-11%206V-6l22-4v12M-11%206a4%203%200%201%200%20.1%200M11%202a4%203%200%201%200%20.1%200%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28180%2019%29%20rotate%28-18%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-12-8h24v15h-13l-6%206v-6h-5z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28219%2018%29%20rotate%28-37%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2819%2058%29%20rotate%28-19%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2859%2065%29%20rotate%287%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-12-8h24v15h-13l-6%206v-6h-5z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28104%2060%29%20rotate%289%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-11%206V-6l22-4v12M-11%206a4%203%200%201%200%20.1%200M11%202a4%203%200%201%200%20.1%200%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28138%2057%29%20rotate%28-9%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-9-4h18l-2%2016h-14zM-5-4v-5h10v5%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28179%2056%29%20rotate%2830%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28215%2059%29%20rotate%2833%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2823%2098%29%20rotate%2812%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-10%2010L8-8l4%204L-6%2014h-4z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2864%2099%29%20rotate%2815%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-9-4h18l-2%2016h-14zM-5-4v-5h10v5%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2897%2098%29%20rotate%28-1%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28135%2096%29%20rotate%28-35%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-9-4h18l-2%2016h-14zM-5-4v-5h10v5%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28185%2099%29%20rotate%2826%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-11%206V-6l22-4v12M-11%206a4%203%200%201%200%20.1%200M11%202a4%203%200%201%200%20.1%200%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28225%20102%29%20rotate%283%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0-12l3%208h9l-7%205%203%209-8-6-8%206%203-9-7-5h9z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2825%20138%29%20rotate%28-32%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-10%2010L8-8l4%204L-6%2014h-4z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2858%20145%29%20rotate%2840%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-9-4h18l-2%2016h-14zM-5-4v-5h10v5%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2899%20137%29%20rotate%285%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-10%2010L8-8l4%204L-6%2014h-4z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28144%20140%29%20rotate%2831%29%20scale%28.95%29%27%3E%3Crect%20x%3D%27-12%27%20y%3D%27-8%27%20width%3D%2724%27%20height%3D%2717%27%20rx%3D%273%27/%3E%3Ccircle%20r%3D%275%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28180%20136%29%20rotate%28-33%29%20scale%28.95%29%27%3E%3Crect%20x%3D%27-12%27%20y%3D%27-8%27%20width%3D%2724%27%20height%3D%2717%27%20rx%3D%273%27/%3E%3Ccircle%20r%3D%275%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28219%20144%29%20rotate%2838%29%20scale%28.95%29%27%3E%3Crect%20x%3D%27-12%27%20y%3D%27-8%27%20width%3D%2724%27%20height%3D%2717%27%20rx%3D%273%27/%3E%3Ccircle%20r%3D%275%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2816%20180%29%20rotate%28-18%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2862%20175%29%20rotate%28-35%29%20scale%28.95%29%27%3E%3Ccircle%20r%3D%279%27/%3E%3Cellipse%20rx%3D%2718%27%20ry%3D%275%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2896%20179%29%20rotate%281%29%20scale%28.95%29%27%3E%3Ccircle%20cx%3D%270%27%20cy%3D%270%27%20r%3D%2711%27/%3E%3Cpath%20d%3D%27M-5%203q5%205%2010%200M-4-3h1M3-3h1%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28140%20179%29%20rotate%281%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0-12l3%208h9l-7%205%203%209-8-6-8%206%203-9-7-5h9z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28185%20181%29%20rotate%2839%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-12-8h24v15h-13l-6%206v-6h-5z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28219%20184%29%20rotate%28-16%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-9-4h18l-2%2016h-14zM-5-4v-5h10v5%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2819%20217%29%20rotate%28-8%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-10%2010L8-8l4%204L-6%2014h-4z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2864%20217%29%20rotate%282%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-8-10h16v20h-16zM-4-4h8M-4%202h8%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2895%20220%29%20rotate%28-35%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M-9-4h18l-2%2016h-14zM-5-4v-5h10v5%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28137%20220%29%20rotate%286%29%20scale%28.95%29%27%3E%3Cpath%20d%3D%27M0%208C-18-4-6-16%200-6C6-16%2018-4%200%208z%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28184%20216%29%20rotate%2816%29%20scale%28.95%29%27%3E%3Crect%20x%3D%27-12%27%20y%3D%27-8%27%20width%3D%2724%27%20height%3D%2717%27%20rx%3D%273%27/%3E%3Ccircle%20r%3D%275%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28221%20218%29%20rotate%28-26%29%20scale%28.95%29%27%3E%3Ccircle%20cx%3D%270%27%20cy%3D%270%27%20r%3D%2711%27/%3E%3Cpath%20d%3D%27M-5%203q5%205%2010%200M-4-3h1M3-3h1%27/%3E%3C/g%3E%3C/svg%3E") repeat!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .arifChatHeader{background:#2a2f33!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .arifChatName{direction:auto;text-align:right}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatMessages [data-arif-chat-row]>div{position:relative;overflow:visible!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatMessages [data-arif-chat-row][data-mine="1"]>div{background:#005c4b!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatMessages [data-arif-chat-row][data-mine="0"]>div{background:#262d31!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatMessages [data-arif-chat-row][data-mine="1"]>div::before{content:"";position:absolute;top:0;right:-7px;border-top:10px solid #005c4b;border-right:8px solid transparent}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatMessages [data-arif-chat-row][data-mine="0"]>div::before{content:"";position:absolute;top:0;left:-7px;border-top:10px solid #262d31;border-left:8px solid transparent}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatMessages [data-arif-chat-row]>div:has(.wa-call){display:block!important;width:78%!important;padding:10px 14px 8px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-call{direction:rtl;text-align:right}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-call-t{display:flex;align-items:center;gap:9px;font-size:16px}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-call-t b{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-call-s{margin-top:7px;font-size:14px;color:#a9cfc6!important;-webkit-text-fill-color:#a9cfc6!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) [data-arif-chat-receipt]{color:#a9cfc6!important}html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) [data-arif-chat-receipt="read"]{color:#53bdeb!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .arifCompactMessageFrame{background:#1f2a30!important;border:0!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) :is(.wa-emo){order:-1;background:none!important;border:0!important;width:38px!important;flex:0 0 38px;padding:0!important;margin:0!important;box-shadow:none!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatImageSend{order:5;font-size:0!important;filter:none!important;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%239fb0b8%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M20%2011l-8.500%208.500a5%205%200%2001-7-7L13%204a3.500%203.500%200%20015%205l-8.500%208.500a2%202%200%2001-3-3L14%207%27/%3E%3C/svg%3E") center/26px no-repeat!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatImageSend *{display:none}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) #arifChatRecordButton{font-size:0!important;background:#00a884 url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M12%2015a3%203%200%20003-3V6a3%203%200%2000-6%200v6a3%203%200%20003%203zm6-3a6%206%200%2001-12%200H4a8%208%200%20007%207.900V22h2v-2.100A8%208%200%200020%2012z%27/%3E%3C/svg%3E") center/26px no-repeat!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-emojis{display:flex;flex-wrap:wrap;gap:4px;padding:8px;background:#1f2a30;max-height:150px;overflow-y:auto}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-emojis[hidden]{display:none}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d) .wa-emojis button{width:42px!important;background:none!important;border:0!important;font-size:24px!important;padding:4px!important;margin:0!important;box-shadow:none!important}
+</style>
+<script>
+(function(){
+ var input=document.getElementById('arifChatText'),page=document.getElementById('arifChatPage');if(!input||!page)return;
+ var frame=input.closest('.arifCompactMessageFrame'),comp=input.closest('.arifChatComposer');if(!frame||!comp)return;
+ var e=document.createElement('button');e.type='button';e.className='wa-emo';e.innerHTML='<svg viewBox="0 0 24 24" width="27" height="27" fill="none" stroke="#9fb0b8" stroke-width="2"><circle cx="12" cy="12" r="9.5"/><path d="M8 14q4 4 8 0M9 9h.1M15 9h.1" stroke-linecap="round"/></svg>';
+ var box=document.createElement('div');box.className='wa-emojis';box.hidden=true;
+ '😀 😂 😍 😊 😉 😎 🤔 😢 😭 😡 👍 👎 🙏 👏 💪 🤝 ❤️ 💔 🌹 🎉 🔥 ✅ 👋 😴'.split(' ').forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=function(){var p=input.selectionStart||input.value.length;input.value=input.value.slice(0,p)+x+input.value.slice(p);input.dispatchEvent(new Event('input',{bubbles:true}))};box.appendChild(b)});
+ e.onclick=function(){box.hidden=!box.hidden;if(!box.hidden)input.blur()};
+ input.addEventListener('focus',function(){box.hidden=true});
+ frame.appendChild(e);comp.parentElement.insertBefore(box,comp);
+})();
+</script>
+
+<!-- CHAT_V3 -->
+<style>
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifChatHeader{padding:40px 10px 14px!important;min-height:104px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifChatAvatar{width:48px!important;height:48px!important;flex:0 0 48px!important;border:0!important;box-shadow:none!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifChatName{font-size:19px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifChatOnline{font-size:14px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifChatComposer{padding:6px 8px 54px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e).kb .arifChatComposer{padding-bottom:8px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) #arifChatRecordButton{width:52px!important;height:52px!important;min-width:52px!important;max-width:52px!important;min-height:52px!important;max-height:52px!important;flex:0 0 52px!important;align-self:center!important;border-radius:50%!important;padding:0!important;margin:0!important;box-shadow:none!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) #arifChatRecordButton.wa-send{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27%23fff%27%3E%3Cpath%20d%3D%27M22%2012L3%203l3%208%209%201-9%201-3%208z%27/%3E%3C/svg%3E")!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) #arifChatRecordButton *{display:none!important}
+</style>
+<script>
+(function(){
+ var i=document.getElementById('arifChatText'),b=document.getElementById('arifChatRecordButton'),p=document.getElementById('arifChatPage');if(!i||!b||!p)return;
+ function sync(){var t=!!i.value.trim();if(b.classList.contains('wa-send')!==t){b.classList.toggle('wa-send',t);b.title=t?'ارسال':'ضبط صدا';b.setAttribute('aria-label',b.title)}}
+ i.addEventListener('input',sync);setInterval(sync,300);
+ var full=window.innerHeight;
+ function kb(){var h=window.visualViewport?window.visualViewport.height:window.innerHeight;full=Math.max(full,h);p.classList.toggle('kb',document.activeElement===i&&full-h>150)}
+ window.addEventListener('resize',kb);window.visualViewport&&window.visualViewport.addEventListener('resize',kb);i.addEventListener('focus',kb);i.addEventListener('blur',kb);
+})();
+</script>
+<style>
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) :is(.arifChatName,.arifChatOnline){white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifChatName{font-size:17px!important}
+html body .app #arifChatPage#arifChatPage#arifChatPage:not(#a):not(#b):not(#c):not(#d):not(#e) .arifCallHeaderButtons{gap:2px!important}
+</style>
+
+<!-- HERO_DEVICES -->
+<style>
+html body .app #onlineShopPage #ds .hero .pics{display:none!important}
+html body .app #onlineShopPage #ds#ds .hero .deco{flex:1;position:relative;height:160px;min-width:0}
+html body .app #onlineShopPage #ds .deco img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:12px;opacity:0;transform:scale(.96);transition:opacity .8s,transform 5s ease-out}
+html body .app #onlineShopPage #ds .deco img.on{opacity:1;transform:scale(1.06)}
+</style>
+<script>
+(function(){
+ var hero=document.querySelector('#ds .hero');if(!hero)return;
+ var d=document.createElement('div');d.className='deco';d.setAttribute('aria-hidden','true');hero.appendChild(d);
+ function svg(b){return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180"><ellipse cx="100" cy="166" rx="72" ry="7" fill="#000" opacity=".18"/>'+b+'</svg>')}
+ var sky='<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs>';
+ [['mobile',svg(sky+'<rect x="62" y="8" width="76" height="154" rx="15" fill="#111827" stroke="#d1d5db" stroke-width="2.5"/><rect x="67" y="14" width="66" height="142" rx="10" fill="url(#g)"/><rect x="86" y="19" width="28" height="8" rx="4" fill="#111827"/><path d="M67 125q33-45 66-12v33q0 10-10 10H77q-10 0-10-10z" fill="#0f172a" opacity=".45"/>')],
+  ['laptop',svg(sky+'<rect x="34" y="34" width="132" height="94" rx="8" fill="#111827" stroke="#d1d5db" stroke-width="2.5"/><rect x="40" y="40" width="120" height="82" rx="3" fill="url(#g)"/><path d="M40 105q40-48 72-12t48-8v34q0 3-3 3H43q-3 0-3-3z" fill="#0f172a" opacity=".45"/><path d="M12 132h176l-8 14q-2 3-6 3H26q-4 0-6-3z" fill="#d1d5db"/><rect x="82" y="132" width="36" height="5" rx="2.5" fill="#9ca3af"/>')]
+ ].forEach(function(x){
+  var im=new Image();im.alt='';
+  im.onerror=function(){im.onerror=null;im.src=x[1]};
+  im.src='file:///android_asset/shop-slides/'+x[0]+'.jpg';d.appendChild(im);
+ });
+ var n=0;d.children[0].className='on';
+ setInterval(function(){if(!hero.offsetParent)return;d.children[n].className='';n=(n+1)%d.children.length;d.children[n].className='on'},5000);
+})();
+</script>
+
+<style id="HAMRAH_CHAT_SEND_TOUCH_FIX_V1">
+html body .app #arifChatPage.arifMessengerPage #arifChatRecordButton {
+  touch-action: manipulation !important;
+  pointer-events: auto !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  cursor: pointer !important;
+}
+</style>
